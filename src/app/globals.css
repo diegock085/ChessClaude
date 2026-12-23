@@ -96,3 +96,8 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+.passos { appearance: none; height: 0.375rem; border: 0; border-radius: 1rem; overflow: hidden; background: var(--color-feltro-fundo); }
+.passos::-webkit-progress-bar { background: var(--color-feltro-fundo); }
+.passos::-webkit-progress-value { background: var(--color-buxo); }
+.passos::-moz-progress-bar { background: var(--color-buxo); }

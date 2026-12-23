@@ -10,8 +10,7 @@ import { themeName } from '@/core/puzzle/theme-list'
 import { CALIBRATION_RD } from '@/core/puzzle/select'
 import { localDay } from '@/core/stats/day'
 import { solvedOn } from '@/core/stats/themes'
-import type { SoundName } from '@/core/sound/move-sound'
-import { playSound } from '@/services/sound/player'
+import { useSound } from '@/components/ui/use-sound'
 import { recordAttempt } from '@/services/storage/repo'
 import { useAppData } from '@/state/app-context'
 import { type SolverResult, useSolver } from './use-solver'
@@ -21,6 +20,8 @@ interface SolverProps {
   mode: PuzzleMode
   title: string
   onNext: () => void
+  /** Substitui o texto do botão que avança. */
+  nextLabel?: string
 }
 
 const LABEL_NEXT: Record<PuzzleMode, string> = {
@@ -29,7 +30,7 @@ const LABEL_NEXT: Record<PuzzleMode, string> = {
   revisao: 'Continuar a revisão',
 }
 
-export function Solver({ puzzle, mode, title, onNext }: SolverProps) {
+export function Solver({ puzzle, mode, title, onNext, nextLabel }: SolverProps) {
   const app = useAppData()
   const { db, refresh } = app
   const [result, setResult] = useState<SolverResult | null>(null)
@@ -56,9 +57,7 @@ export function Solver({ puzzle, mode, title, onNext }: SolverProps) {
     [db, mode, puzzle, refresh],
   )
 
-  const { sound } = app.settings
-  const play = useCallback((name: SoundName) => sound && playSound(name), [sound])
-  const s = useSolver(puzzle, save, play)
+  const s = useSolver(puzzle, save, useSound())
   const side = s.state.playerColor === 'white' ? 'Brancas jogam' : 'Pretas jogam'
   const clean = result?.correct && !result.hint
 
@@ -92,7 +91,7 @@ export function Solver({ puzzle, mode, title, onNext }: SolverProps) {
         {s.solved ? (
           <>
             <button type="button" className="botao botao-principal mt-4 w-full md:w-auto" disabled={saving} onClick={onNext}>
-              {LABEL_NEXT[mode]}
+              {nextLabel ?? LABEL_NEXT[mode]}
             </button>
             <Summary puzzle={puzzle} mode={mode} change={change} rd={app.rating.rd} />
           </>

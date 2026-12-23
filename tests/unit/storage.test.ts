@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto'
+import { openDB } from 'idb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type AppDb, openAppDb } from '@/services/storage/db'
 import { createBackup, importBackup, MAX_BACKUP_SIZE, parseBackup, readBackupFile, restoreSafetyCopy } from '@/services/storage/backup'
 import {
-  ensurePuzzleRating, getSettings, listAttempts, listCards, recordAttempt, resetPuzzleRating, saveSettings,
+  ensurePuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, recordAttempt, resetPuzzleRating,
+  saveLessonStep, saveSettings,
 } from '@/services/storage/repo'
 import type { Puzzle } from '@/core/puzzle/types'
 
@@ -129,5 +131,41 @@ describe('recalibrar', () => {
     const r = await resetPuzzleRating(db, 1500)
     expect(r).toMatchObject({ rating: 1600, rd: 350 })
     expect(await listAttempts(db)).toHaveLength(1)
+  })
+})
+
+describe('progresso das aulas', () => {
+  it('guarda o passo e a conclusão, sem perder a conclusão ao rever', async () => {
+    await saveLessonStep(db, 'italiana', 3, false, now)
+    expect(await listLessonProgress(db)).toEqual([{ id: 'italiana', step: 3, completedAt: null, updatedAt: now.getTime() }])
+    await saveLessonStep(db, 'italiana', 8, true, now)
+    await saveLessonStep(db, 'italiana', 0, false, new Date(now.getTime() + 5))
+    expect(await listLessonProgress(db)).toMatchObject([{ step: 0, completedAt: now.getTime() }])
+  })
+  it('entra no backup, e backups da versão 1 continuam válidos', async () => {
+    await saveLessonStep(db, 'italiana', 3, false, now)
+    const backup = JSON.parse(JSON.stringify(await createBackup(db, now)))
+    const other = await openAppDb(`outro-${n++}`)
+    await importBackup(other, parseBackup(JSON.stringify(backup)))
+    expect(await listLessonProgress(other)).toHaveLength(1)
+    delete backup.data.lessonProgress
+    backup.schemaVersion = 1
+    await importBackup(other, parseBackup(JSON.stringify(backup)))
+    expect(await listLessonProgress(other)).toEqual([])
+  })
+  it('atualiza o banco da versão 1 sem perder dados', async () => {
+    const name = `v1-${n++}`
+    const old = await openDB(name, 1, {
+      upgrade(d) {
+        for (const s of ['settings', 'puzzleRating', 'chesscomCache', 'safety']) d.createObjectStore(s)
+        d.createObjectStore('attempts', { autoIncrement: true })
+        d.createObjectStore('reviewCards', { keyPath: 'id' })
+      },
+    })
+    await old.put('settings', { username: 'x', manualRapid: 900, lastBackupAt: null }, 'main')
+    old.close()
+    const upgraded = await openAppDb(name)
+    expect(await getSettings(upgraded)).toMatchObject({ username: 'x', manualRapid: 900, sound: true })
+    expect(await listLessonProgress(upgraded)).toEqual([])
   })
 })

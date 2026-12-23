@@ -2,9 +2,9 @@ import { z } from 'zod'
 import { playMove, solutionMove, startPuzzle } from '@/core/puzzle/session'
 import type { Puzzle } from '@/core/puzzle/types'
 import type { AppDb } from './db'
-import { getPuzzleRating, getSettings, listAttempts, listCards } from './repo'
+import { getPuzzleRating, getSettings, listAttempts, listCards, listLessonProgress } from './repo'
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 const APP_ID = 'treino-xadrez'
 export const MAX_BACKUP_SIZE = 50_000_000
 
@@ -49,7 +49,8 @@ const attemptSchema = z.object({
 
 const backupSchema = z.object({
   app: z.literal(APP_ID),
-  schemaVersion: z.literal(SCHEMA_VERSION),
+  // A versão 1 não tinha aulas; o campo ausente vira lista vazia.
+  schemaVersion: z.union([z.literal(1), z.literal(SCHEMA_VERSION)]),
   exportedAt: num,
   data: z.object({
     settings: z.object({
@@ -64,6 +65,9 @@ const backupSchema = z.object({
       .nullable(),
     attempts: z.array(attemptSchema),
     reviewCards: z.array(cardSchema),
+    lessonProgress: z
+      .array(z.object({ id: text, step: num.int().min(0).max(1000), completedAt: num.nullable(), updatedAt: num }))
+      .default([]),
   }),
 })
 
@@ -72,14 +76,14 @@ export type Backup = z.infer<typeof backupSchema>
 export class BackupError extends Error {}
 
 export async function createBackup(db: AppDb, now: Date): Promise<Backup> {
-  const [settings, rating, attempts, reviewCards] = await Promise.all([
-    getSettings(db), getPuzzleRating(db), listAttempts(db), listCards(db),
+  const [settings, rating, attempts, reviewCards, lessonProgress] = await Promise.all([
+    getSettings(db), getPuzzleRating(db), listAttempts(db), listCards(db), listLessonProgress(db),
   ])
   return {
     app: APP_ID,
     schemaVersion: SCHEMA_VERSION,
     exportedAt: now.getTime(),
-    data: { settings, puzzleRating: rating ?? null, attempts, reviewCards },
+    data: { settings, puzzleRating: rating ?? null, attempts, reviewCards, lessonProgress },
   }
 }
 
@@ -107,10 +111,11 @@ export function parseBackup(content: string): Backup {
 }
 
 async function replaceAll(db: AppDb, { data }: Backup, safety: Backup | null): Promise<void> {
-  const tx = db.transaction(['settings', 'puzzleRating', 'attempts', 'reviewCards', 'safety'], 'readwrite')
+  const tx = db.transaction(['settings', 'puzzleRating', 'attempts', 'reviewCards', 'lessonProgress', 'safety'], 'readwrite')
   const attempts = tx.objectStore('attempts')
   const cards = tx.objectStore('reviewCards')
   const rating = tx.objectStore('puzzleRating')
+  const lessons = tx.objectStore('lessonProgress')
   await Promise.all([
     tx.objectStore('settings').put(data.settings, 'main'),
     rating.clear(),
@@ -119,6 +124,9 @@ async function replaceAll(db: AppDb, { data }: Backup, safety: Backup | null): P
     ...data.attempts.map((a) => attempts.add(a)),
     cards.clear(),
     ...data.reviewCards.map((c) => cards.put(c)),
+    lessons.clear(),
+    // Cópias de segurança antigas podem não ter o campo.
+    ...(data.lessonProgress ?? []).map((l) => lessons.put(l)),
     safety ? tx.objectStore('safety').put(safety, 'main') : tx.objectStore('safety').clear(),
     tx.done,
   ])

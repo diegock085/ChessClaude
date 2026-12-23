@@ -13,6 +13,10 @@ interface BoardProps {
   /** Casa destacada pela dica. */
   hintSquare?: string | null
   wrongSquare?: string | null
+  /** Setas das aulas, como "c4f7". */
+  arrows?: readonly string[]
+  /** Casas em destaque nas aulas. */
+  marks?: readonly string[]
   /** Sem esta função, o tabuleiro é só para olhar. */
   onMove?: (move: BoardMove) => void
 }
@@ -31,6 +35,7 @@ const LAST_MOVE = tint('rgb(63 138 146 / 0.55)')
 const SELECTED = tint('rgb(32 104 114 / 0.8)')
 const HINT: React.CSSProperties = { boxShadow: 'inset 0 0 0 0.3rem #0f5f6b' }
 const WRONG = tint('rgb(200 50 30 / 0.65)')
+const ARROW = '#0f5f6b'
 const DOT: React.CSSProperties = { backgroundImage: 'radial-gradient(circle, rgb(12 30 34 / 0.5) 19%, transparent 20%)' }
 const RING: React.CSSProperties = { backgroundImage: 'radial-gradient(circle, transparent 62%, rgb(12 30 34 / 0.55) 63%)' }
 
@@ -62,7 +67,7 @@ function squareAt(x: number, y: number): string | null {
   return null
 }
 
-export function Board({ id, fen, orientation, lastMove, hintSquare, wrongSquare, onMove }: BoardProps) {
+export function Board({ id, fen, orientation, lastMove, hintSquare, wrongSquare, arrows, marks, onMove }: BoardProps) {
   // Guardar a posição junto da escolha descarta seleções antigas quando o tabuleiro muda.
   const [selection, setSelection] = useState<{ fen: string; square: string } | null>(null)
   const [promotion, setPromotion] = useState<{ fen: string; from: string; to: string } | null>(null)
@@ -79,6 +84,7 @@ export function Board({ id, fen, orientation, lastMove, hintSquare, wrongSquare,
   }
   mark(lastMove?.from, LAST_MOVE)
   mark(lastMove?.to, LAST_MOVE)
+  for (const m of marks ?? []) mark(m, HINT)
   mark(selected, SELECTED)
   for (const t of targets) mark(t, pieces.has(t) ? RING : DOT)
   mark(hintSquare, HINT)
@@ -151,6 +157,7 @@ export function Board({ id, fen, orientation, lastMove, hintSquare, wrongSquare,
           squareStyles: styles,
           animationDurationInMs: 220,
           allowDrawingArrows: false,
+          arrows: (arrows ?? []).map((a) => ({ startSquare: a.slice(0, 2), endSquare: a.slice(2, 4), color: ARROW })),
           allowAutoScroll: false,
           dragActivationDistance: DRAG_DISTANCE,
           allowDragging: Boolean(onMove) && !promoting,

@@ -2,7 +2,7 @@ import type { Puzzle, PuzzleMode } from '@/core/puzzle/types'
 import { type GlickoRating, INITIAL_RD, INITIAL_VOLATILITY, updatePuzzleRating } from '@/core/rating/glicko2'
 import { startingPuzzleRating } from '@/core/rating/start'
 import { gradeFor, newReviewCard, type ReviewCard, reviewCard } from '@/core/srs/review'
-import type { AppDb, Attempt, Settings } from './db'
+import type { AppDb, Attempt, LessonProgress, Settings } from './db'
 
 export const DEFAULT_SETTINGS: Settings = { username: 'danheuris', manualRapid: null, lastBackupAt: null, sound: true }
 
@@ -29,6 +29,17 @@ export async function ensurePuzzleRating(db: AppDb, rapid: number | null): Promi
 
 export const listAttempts = (db: AppDb): Promise<Attempt[]> => db.getAll('attempts')
 export const listCards = (db: AppDb): Promise<ReviewCard[]> => db.getAll('reviewCards')
+
+export const listLessonProgress = (db: AppDb): Promise<LessonProgress[]> => db.getAll('lessonProgress')
+
+/** Guarda onde a aula parou. Rever uma aula concluída não apaga a conclusão. */
+export async function saveLessonStep(db: AppDb, id: string, step: number, completed: boolean, now: Date): Promise<void> {
+  const tx = db.transaction('lessonProgress', 'readwrite')
+  const saved = await tx.store.get(id)
+  const at = now.getTime()
+  await tx.store.put({ id, step, completedAt: saved?.completedAt ?? (completed ? at : null), updatedAt: at })
+  await tx.done
+}
 
 export interface AttemptInput {
   puzzle: Puzzle

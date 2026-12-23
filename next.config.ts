@@ -9,7 +9,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self' https://api.chess.com${isDev ? ' ws:' : ''}`,
+  `connect-src 'self' https://api.chess.com https://tablebase.lichess.ovh${isDev ? ' ws:' : ''}`,
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

@@ -5,8 +5,10 @@ import type { GlickoRating } from '@/core/rating/glicko2'
 import type { ReviewCard } from '@/core/srs/review'
 import { createChessComClient, type RapidResult } from '@/services/chesscom/client'
 import { createPuzzleLoader } from '@/services/puzzles/loader'
-import { type AppDb, type Attempt, openAppDb, type Settings } from '@/services/storage/db'
-import { ensurePuzzleRating, getPuzzleRating, getSettings, listAttempts, listCards, resetPuzzleRating } from '@/services/storage/repo'
+import { type AppDb, type Attempt, type LessonProgress, openAppDb, type Settings } from '@/services/storage/db'
+import {
+  ensurePuzzleRating, getPuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, resetPuzzleRating,
+} from '@/services/storage/repo'
 
 export const puzzleLoader = createPuzzleLoader((url) => fetch(url))
 
@@ -16,6 +18,7 @@ export interface AppData {
   rating: GlickoRating
   attempts: Attempt[]
   cards: ReviewCard[]
+  lessons: LessonProgress[]
   rapid: RapidResult
   /** Relê os dados salvos depois de uma gravação. */
   refresh: () => Promise<void>
@@ -49,10 +52,10 @@ function chessComFor(db: AppDb) {
 }
 
 async function readSaved(db: AppDb, rapid: RapidResult): Promise<Snapshot | null> {
-  const [settings, rating, attempts, cards] = await Promise.all([
-    getSettings(db), getPuzzleRating(db), listAttempts(db), listCards(db),
+  const [settings, rating, attempts, cards, lessons] = await Promise.all([
+    getSettings(db), getPuzzleRating(db), listAttempts(db), listCards(db), listLessonProgress(db),
   ])
-  return rating ? { db, settings, rating, attempts, cards, rapid } : null
+  return rating ? { db, settings, rating, attempts, cards, lessons, rapid } : null
 }
 
 async function fetchRapid({ db, chesscom }: Connection): Promise<RapidResult> {

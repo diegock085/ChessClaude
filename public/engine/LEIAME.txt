@@ -1,0 +1,13 @@
+Stockfish.js 19.0.2, versão "lite single-threaded", sem modificações.
+Licença: GNU GPL versão 3 (COPYING.txt).
+
+Origem: pacote npm stockfish@19.0.2, pasta bin/
+Código-fonte desta versão: https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+Motor original: https://github.com/official-stockfish/Stockfish
+
+SHA-256
+2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c  stockfish-19-lite-single.js
+ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de  stockfish-19-lite-single.wasm
+
+O package.json desta pasta só avisa o Node de que o arquivo .js é CommonJS;
+ele é usado por "npm run lessons:verify" e não faz parte do pacote original.

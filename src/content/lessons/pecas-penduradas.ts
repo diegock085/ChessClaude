@@ -1,0 +1,170 @@
+import type { Lesson } from '@/core/lesson/types'
+
+const LOOSE_KNIGHT = 'e4 e5 Nf3 Nc6 Bc4 Bc5 Ng5'
+
+export const pecasPenduradas: Lesson = {
+  id: 'pecas-penduradas',
+  area: 'meio-jogo',
+  title: 'Peças penduradas',
+  summary: 'Como contar atacantes e defensores, punir peças soltas e parar de entregar as suas.',
+  minutes: 15,
+  range: [600, 1300],
+  steps: [
+    {
+      kind: 'explain',
+      title: 'Uma peça de graça decide a partida',
+      side: 'black',
+      setup: 'e4 e5 Nf3 Nc6 Bc4 Bc5',
+      line: 'Ng5 Qxg5',
+      text: [
+        'Peça pendurada é a que pode ser capturada sem que você receba nada em troca.',
+        'Aqui as brancas quiseram atacar f7 com {Ng5}. Só que a dama preta enxerga g5, e ninguém defende o cavalo. Depois de {Qxg5}, as pretas têm uma peça a mais.',
+        'Na sua faixa de rating, muitas partidas se decidem assim, sem nenhuma combinação difícil. Por isso, este é um dos treinos que mais rendem.',
+      ],
+      claim: { cp: [-800, -400] },
+    },
+    {
+      kind: 'explain',
+      title: 'Conte antes de capturar',
+      side: 'white',
+      setup: 'e4 e5 Nf3 Nc6',
+      line: 'd4',
+      arrows: ['f3e5', 'd4e5'],
+      marks: ['e5'],
+      text: [
+        'Para saber se uma captura funciona, conte quantas peças atacam a casa e quantas a defendem.',
+        'Antes de {d4}, o peão de e5 tem um atacante, o cavalo de f3, e um defensor, o cavalo de c6. Capturar perde material: {Nxe5 Nxe5} troca um cavalo por um peão.',
+        'Depois de {d4}, são dois atacantes contra um defensor, e as pretas precisam reagir. O mais comum é {exd4}.',
+        'O número não basta: olhe também o valor. Capture primeiro com a peça que vale menos.',
+      ],
+      claim: { cp: [0, 80] },
+    },
+    {
+      kind: 'play',
+      title: 'Capture e confira',
+      side: 'black',
+      start: '3rr1k1/ppp1nq1p/3b1NpB/3b4/2B5/P7/1PQ2PPP/R3R1K1 b - - 0 18',
+      text: ['O cavalo branco acaba de capturar em f6 com xeque. Resolva a posição de pretas.'],
+      moves: [
+        {
+          san: 'Qxf6',
+          goal: 'Conte: quem ataca f6 e quem defende o cavalo branco?',
+          note: 'Um atacante, nenhum defensor: o cavalo estava solto.',
+          mistakes: { Kh8: 'O cavalo de f6 estava sem defesa. Antes de fugir de um xeque, veja se dá para capturar quem o deu.' },
+        },
+        { san: 'Bxd5+' },
+        {
+          san: 'Nxd5',
+          goal: 'As brancas capturaram o seu bispo com xeque. Recapture.',
+          note: 'O cavalo de e7 defendia d5. Você terminou com uma peça a mais.',
+          mistakes: { Kh8: 'Você pode recapturar em d5: o cavalo de e7 defendia o bispo.' },
+        },
+      ],
+      claim: { cp: [-1200, -250] },
+    },
+    {
+      kind: 'play',
+      title: 'Olhe o que ele deixou para trás',
+      side: 'white',
+      start: 'r5k1/3pqppp/4p3/4P3/2PQb3/1n3N2/4BPPP/2R3K1 w - - 2 24',
+      text: ['O cavalo preto de b3 ataca a sua dama e a sua torre. Parece grave.'],
+      moves: [
+        {
+          san: 'Qxe4',
+          goal: 'Antes de fugir, procure uma peça preta sem defesa.',
+          note: 'O bispo de e4 estava solto, e a sua dama agora mira a torre de a8.',
+          mistakes: {
+            Qd1: 'A dama foge, mas {Nxc1} ainda ganha a torre. O bispo de e4 estava de graça.',
+            Qe3: 'A dama foge, mas {Nxc1} ainda ganha a torre. O bispo de e4 estava de graça.',
+          },
+        },
+        { san: 'Nxc1' },
+        {
+          san: 'Qxa8+',
+          goal: 'As pretas pegaram a torre. O que ficou sem defesa?',
+          note: 'Bispo e torre por uma torre. A resposta a uma ameaça pode ser uma ameaça maior.',
+        },
+      ],
+      claim: { cp: [250, 1200] },
+    },
+    {
+      kind: 'play',
+      title: 'O que o último lance abriu?',
+      side: 'black',
+      start: 'k6r/1pr4p/q3Q2b/8/1N4p1/1R2P3/5PPP/1R4K1 b - - 10 34',
+      text: ['O cavalo branco saiu de c6 para b4 e agora ataca a sua dama.'],
+      moves: [
+        {
+          san: 'Qxe6',
+          goal: 'Veja a linha que o cavalo bloqueava antes de sair.',
+          note: 'O cavalo em c6 separava as duas damas. Quando uma peça se move, ela também deixa de bloquear e de defender.',
+        },
+      ],
+      claim: { cp: [-1500, -400] },
+    },
+    {
+      kind: 'explain',
+      title: 'A pergunta antes de cada lance',
+      side: 'black',
+      setup: 'e4 e5 Qh5 Nc6',
+      line: 'Bc4',
+      arrows: ['h5f7', 'c4f7'],
+      marks: ['f7'],
+      text: [
+        'Quase toda peça perdida vem de pular uma pergunta: o que o último lance do adversário ameaça?',
+        'Aqui a dama e o bispo miram f7. A ameaça é {Qxf7#}, e jogar no automático perde na hora.',
+        'Faça três perguntas, sempre na mesma ordem. O que ele ameaça? O que ficou sem defesa? Se eu jogar isto, qual é o pior xeque ou captura contra mim?',
+      ],
+      claim: { cp: [-100, 20] },
+    },
+    {
+      kind: 'play',
+      title: 'Responda às ameaças',
+      side: 'black',
+      setup: 'e4 e5 Qh5 Nc6 Bc4',
+      text: ['Defenda f7 e ganhe tempo contra a dama.'],
+      moves: [
+        {
+          san: 'g6',
+          goal: 'Bloqueie a dama e ataque-a ao mesmo tempo.',
+          accept: { Qe7: 'Defende bem, mas a sua dama atrapalha o bispo de f8. Procure um lance que ataque a dama branca.' },
+          mistakes: {
+            Nf6: 'Ataca a dama, mas ignora a ameaça: {Qxf7#}.',
+            Bc5: 'Desenvolve uma peça, mas ignora a ameaça: {Qxf7#}.',
+            d6: 'Defende o peão que já estava defendido. A ameaça era {Qxf7#}.',
+          },
+        },
+        { san: 'Qf3' },
+        {
+          san: 'Nf6',
+          goal: 'A dama ameaça f7 outra vez. Bloqueie desenvolvendo.',
+          note: 'Você defendeu tudo, desenvolveu duas peças, e a dama branca já se moveu duas vezes.',
+          accept: { Qe7: 'Defende f7, mas atrapalha o bispo. Use uma peça que ainda não saiu.' },
+          mistakes: { Bc5: 'A ameaça continuava lá: {Qxf7#}.', d6: 'A ameaça continuava lá: {Qxf7#}.' },
+        },
+      ],
+      claim: { cp: [-120, 20] },
+    },
+    {
+      kind: 'puzzles',
+      title: 'Problemas: peça pendurada',
+      text: ['Cinco problemas do seu nível. Em cada um, conte atacantes e defensores antes de jogar.'],
+      theme: 'hangingPiece',
+      count: 5,
+    },
+    {
+      kind: 'engine',
+      title: 'Mantenha a peça a mais',
+      side: 'black',
+      setup: `${LOOSE_KNIGHT} Qxg5`,
+      goal: 'keep',
+      level: 'nivel',
+      movesGoal: 12,
+      text: [
+        'Você ganhou o cavalo do primeiro exemplo. Faça doze lances sem devolver a vantagem.',
+        'Com material a mais, trocar peças ajuda. Repita as três perguntas antes de cada lance.',
+      ],
+      claim: { cp: [-800, -400] },
+    },
+  ],
+}

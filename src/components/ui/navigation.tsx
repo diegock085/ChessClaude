@@ -6,6 +6,7 @@ import { SITE_NAME } from '@/site'
 
 const LINKS = [
   { href: '/', label: 'Início' },
+  { href: '/aulas', label: 'Aulas' },
   { href: '/problemas', label: 'Problemas' },
   { href: '/ajustes', label: 'Ajustes' },
 ]
