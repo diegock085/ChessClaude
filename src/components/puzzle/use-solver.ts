@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { playMove, type PuzzleState, solutionMove, startPuzzle } from '@/core/puzzle/session'
 import type { BoardMove, Puzzle } from '@/core/puzzle/types'
+import { type SoundName, soundOfMove } from '@/core/sound/move-sound'
 
 export interface SolverResult {
   correct: boolean
@@ -15,7 +16,11 @@ const REPLY_DELAY = 420
 const REVEAL_DELAY = 800
 
 /** Conduz um problema: lance do adversário, tentativas, dica e solução. */
-export function useSolver(puzzle: Puzzle, onResult: (result: SolverResult) => void) {
+export function useSolver(
+  puzzle: Puzzle,
+  onResult: (result: SolverResult) => void,
+  playSound: (name: SoundName) => void,
+) {
   const [state, setState] = useState<PuzzleState>(() => startPuzzle(puzzle))
   /** Posição intermediária mostrada antes do próximo passo. */
   const [preview, setPreview] = useState<{ fen: string; lastMove?: BoardMove } | null>({ fen: puzzle.fen })
@@ -41,20 +46,27 @@ export function useSolver(puzzle: Puzzle, onResult: (result: SolverResult) => vo
 
   useEffect(() => {
     if (!preview) return
-    const timer = setTimeout(() => setPreview(null), preview.lastMove ? REPLY_DELAY : OPENING_DELAY)
+    // Ao fim da espera, o lance do adversário aparece no tabuleiro: é a hora do som.
+    const reply = state.history.at(-1)
+    const timer = setTimeout(() => {
+      setPreview(null)
+      if (reply) playSound(soundOfMove(reply))
+    }, preview.lastMove ? REPLY_DELAY : OPENING_DELAY)
     return () => clearTimeout(timer)
-  }, [preview])
+  }, [preview, state.history, playSound])
 
   const advance = useCallback((move: BoardMove) => {
     const outcome = playMove(state, move)
     if (outcome.result === 'illegal') return outcome.result
+    const own = outcome.state.history[state.history.length]
+    playSound(outcome.result === 'wrong' || !own ? 'wrong' : soundOfMove(own))
     setState(outcome.state)
     setHint(false)
     if (outcome.result === 'correct' && outcome.afterPlayerFen) {
       setPreview({ fen: outcome.afterPlayerFen, lastMove: move })
     }
     return outcome.result
-  }, [state])
+  }, [state, playSound])
 
   useEffect(() => {
     if (!revealing || preview) return
@@ -70,9 +82,12 @@ export function useSolver(puzzle: Puzzle, onResult: (result: SolverResult) => vo
       const result = advance(move)
       setWrongSquare(result === 'wrong' ? move.to : null)
       if (result === 'wrong') report(false, hintUsed)
-      if (result === 'solved') report(true, hintUsed)
+      if (result === 'solved') {
+        if (!reported.current) playSound('solved')
+        report(true, hintUsed)
+      }
     },
-    [advance, hintUsed, preview, report, revealing],
+    [advance, hintUsed, playSound, preview, report, revealing],
   )
 
   const showHint = () => {

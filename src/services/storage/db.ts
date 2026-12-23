@@ -10,6 +10,7 @@ export interface Settings {
   /** Rapid informado à mão; tem prioridade sobre a API. */
   manualRapid: number | null
   lastBackupAt: number | null
+  sound: boolean
 }
 
 export interface Attempt {

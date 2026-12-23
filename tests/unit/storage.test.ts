@@ -105,6 +105,16 @@ describe('backup', () => {
     await expect(readBackupFile({ size: MAX_BACKUP_SIZE + 1, text } as unknown as Blob)).rejects.toThrow(/grande/)
     expect(text).not.toHaveBeenCalled()
   })
+  it('aceita backups feitos antes da opção de som', async () => {
+    await fill()
+    const old = JSON.parse(JSON.stringify(await createBackup(db, now)))
+    delete old.data.settings.sound
+    expect(parseBackup(JSON.stringify(old)).data.settings.sound).toBe(true)
+  })
+  it('leva a opção de som no backup', async () => {
+    await saveSettings(db, { sound: false })
+    expect(parseBackup(JSON.stringify(await createBackup(db, now))).data.settings.sound).toBe(false)
+  })
   it('importação recusada não toca nos dados', async () => {
     await fill()
     expect(() => parseBackup('{}')).toThrow()

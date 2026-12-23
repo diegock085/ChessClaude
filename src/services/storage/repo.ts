@@ -4,7 +4,7 @@ import { startingPuzzleRating } from '@/core/rating/start'
 import { gradeFor, newReviewCard, type ReviewCard, reviewCard } from '@/core/srs/review'
 import type { AppDb, Attempt, Settings } from './db'
 
-export const DEFAULT_SETTINGS: Settings = { username: 'danheuris', manualRapid: null, lastBackupAt: null }
+export const DEFAULT_SETTINGS: Settings = { username: 'danheuris', manualRapid: null, lastBackupAt: null, sound: true }
 
 export async function getSettings(db: AppDb): Promise<Settings> {
   return { ...DEFAULT_SETTINGS, ...(await db.get('settings', 'main')) }

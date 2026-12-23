@@ -223,3 +223,50 @@ test('recomeçar a calibração pede confirmação', async ({ page }) => {
   await page.getByRole('button', { name: 'Recomeçar', exact: true }).click()
   await expect(page.getByText('Calibração recomeçada em 1200.')).toBeVisible()
 })
+
+/** Conta os sons iniciados, sem depender de caixa de som. */
+async function countSounds(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { sons: number }
+    w.sons = 0
+    for (const node of [OscillatorNode, AudioBufferSourceNode]) {
+      const start = node.prototype.start
+      node.prototype.start = function (...args: [number?]) {
+        w.sons++
+        return start.apply(this, args)
+      }
+    }
+  })
+  return () => page.evaluate(() => (window as unknown as { sons: number }).sons)
+}
+
+test('a opção de som fica salva', async ({ page }) => {
+  await setup(page, [mateIn2])
+  await page.goto('/ajustes')
+  await expect(page.getByLabel('Sons do tabuleiro')).toBeChecked()
+  await page.getByLabel('Sons do tabuleiro').uncheck()
+  await page.reload()
+  await expect(page.getByLabel('Sons do tabuleiro')).not.toBeChecked()
+})
+
+test('os lances fazem som, e dá para desligar', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'o WebKit do Playwright no Windows não tem Web Audio')
+  const sounds = await countSounds(page)
+  await setup(page, [mateIn2])
+  await page.goto('/problemas/treino')
+  await waitTurn(page)
+  await tapMove(page, 'a2', 'e6')
+  await expect.poll(sounds).toBeGreaterThan(0)
+
+  await page.goto('/ajustes')
+  await page.getByLabel('Sons do tabuleiro').uncheck()
+  await expect(page.getByLabel('Sons do tabuleiro')).not.toBeChecked()
+  await page.reload()
+  await expect(page.getByLabel('Sons do tabuleiro')).not.toBeChecked()
+  await page.goto('/problemas/treino')
+  await waitTurn(page)
+  await tapMove(page, 'a2', 'e6')
+  await expect(page.getByText('Certo. Continue.')).toBeVisible()
+  await waitTurn(page)
+  expect(await sounds()).toBe(0)
+})

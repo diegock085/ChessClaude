@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { ERROR_TEXT } from '@/services/chesscom/client'
+import { playSound } from '@/services/sound/player'
 import { resetPuzzleRating, saveSettings } from '@/services/storage/repo'
 import { useAppData } from '@/state/app-context'
 import { BackupSection } from './backup-section'
@@ -12,9 +13,43 @@ export function SettingsScreen() {
     <div className="max-w-2xl px-5 pt-8 md:px-0 md:pt-4">
       <h1 className="text-5xl">Ajustes</h1>
       <ProfileSection />
+      <SoundSection />
       <BackupSection />
       <p className="mt-12"><Link className="elo" href="/licencas">Licenças e créditos</Link></p>
     </div>
+  )
+}
+
+function SoundSection() {
+  const { db, settings, refresh } = useAppData()
+  const [failed, setFailed] = useState(false)
+  /** Escolha ainda sendo gravada, para o seletor responder na hora. */
+  const [pending, setPending] = useState<boolean | null>(null)
+
+  async function toggle(sound: boolean) {
+    setPending(sound)
+    if (sound) playSound('capture')
+    try {
+      await saveSettings(db, { sound })
+      await refresh()
+      setFailed(false)
+    } catch (cause) {
+      console.error('Falha ao salvar a opção de som', cause)
+      setFailed(true)
+    } finally {
+      setPending(null)
+    }
+  }
+
+  return (
+    <section className="mt-12">
+      <h2 className="text-3xl">Sons</h2>
+      <label className="mt-3 flex min-h-11 items-center gap-3">
+        <input type="checkbox" className="size-6 accent-buxo" checked={pending ?? settings.sound} onChange={(e) => toggle(e.target.checked)} />
+        Sons do tabuleiro
+      </label>
+      {failed && <p role="alert" className="text-erro">A opção não foi salva. Recarregue a página e tente de novo.</p>}
+    </section>
   )
 }
 

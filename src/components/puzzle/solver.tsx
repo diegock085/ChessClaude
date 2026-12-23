@@ -10,6 +10,8 @@ import { themeName } from '@/core/puzzle/theme-list'
 import { CALIBRATION_RD } from '@/core/puzzle/select'
 import { localDay } from '@/core/stats/day'
 import { solvedOn } from '@/core/stats/themes'
+import type { SoundName } from '@/core/sound/move-sound'
+import { playSound } from '@/services/sound/player'
 import { recordAttempt } from '@/services/storage/repo'
 import { useAppData } from '@/state/app-context'
 import { type SolverResult, useSolver } from './use-solver'
@@ -54,7 +56,9 @@ export function Solver({ puzzle, mode, title, onNext }: SolverProps) {
     [db, mode, puzzle, refresh],
   )
 
-  const s = useSolver(puzzle, save)
+  const { sound } = app.settings
+  const play = useCallback((name: SoundName) => sound && playSound(name), [sound])
+  const s = useSolver(puzzle, save, play)
   const side = s.state.playerColor === 'white' ? 'Brancas jogam' : 'Pretas jogam'
   const clean = result?.correct && !result.hint
 

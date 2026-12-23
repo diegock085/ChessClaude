@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 
+import { SOURCE_URL } from '@/site'
+
 export const metadata: Metadata = { title: 'Licenças' }
 
 const CREDITS = [
@@ -17,6 +19,7 @@ export default function Page() {
       <h1 className="text-5xl">Licenças e créditos</h1>
       <p className="mt-4">
         Este site é software livre sob a <a className="elo" href="/LICENSE.txt">GNU GPL versão 3</a>, sem nenhuma garantia.
+        O <a className="elo" href={SOURCE_URL} target="_blank" rel="noreferrer">código-fonte</a> está no GitHub.
         Os textos completos das bibliotecas estão em <a className="elo" href="/licencas-terceiros.txt">licenças de terceiros</a>.
       </p>
       <ul className="mt-6">

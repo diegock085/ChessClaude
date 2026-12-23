@@ -1,4 +1,4 @@
-# Peão Passado (nome provisório)
+# Chess Claude
 
 Site pessoal de treino de xadrez, em português: problemas do seu nível, treino por tema e revisão dos erros com repetição espaçada. Sem login e sem banco de dados: o progresso fica no navegador, com backup em arquivo.
 
@@ -32,4 +32,4 @@ npm run dev
 
 ## Licença
 
-GPL-3.0. Problemas do [Lichess](https://database.lichess.org) (CC0). Peças de Colin M.L. Burnett (CC BY-SA 3.0). Demais créditos na tela Licenças. Sem vínculo com o chess.com ou com o Lichess.
+GPL-3.0. Problemas do [Lichess](https://database.lichess.org) (CC0). Peças de Colin M.L. Burnett (CC BY-SA 3.0). Demais créditos na tela Licenças. Projeto pessoal, sem vínculo com o chess.com, o Lichess ou a Anthropic.

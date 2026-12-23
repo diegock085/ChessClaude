@@ -52,7 +52,13 @@ const backupSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   exportedAt: num,
   data: z.object({
-    settings: z.object({ username: text, manualRapid: num.min(100).max(3500).nullable(), lastBackupAt: num.nullable() }),
+    settings: z.object({
+      username: text,
+      manualRapid: num.min(100).max(3500).nullable(),
+      lastBackupAt: num.nullable(),
+      // Ausente nos backups anteriores à opção de som.
+      sound: z.boolean().default(true),
+    }),
     puzzleRating: z
       .object({ rating: num.min(400).max(3000), rd: num.min(30).max(350), volatility: num.positive().max(1) })
       .nullable(),
