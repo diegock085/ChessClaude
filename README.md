@@ -1,0 +1,35 @@
+# Peão Passado (nome provisório)
+
+Site pessoal de treino de xadrez, em português: problemas do seu nível, treino por tema e revisão dos erros com repetição espaçada. Sem login e sem banco de dados: o progresso fica no navegador, com backup em arquivo.
+
+## Rodar
+
+Requer Node 24.
+
+```
+npm install
+npm run dev
+```
+
+## Comandos
+
+| Comando | O que faz |
+|---|---|
+| `npm test` | Testes da lógica |
+| `npm run test:coverage` | Testes com cobertura |
+| `npm run test:e2e` | Build e testes no navegador (antes: `npx playwright install chromium webkit`) |
+| `npm run typecheck` e `npm run lint` | Tipos e estilo |
+| `npm run puzzles:build` | Gera `public/puzzles` a partir do banco do Lichess (baixa cerca de 311 MB para `.cache`) |
+| `npm run puzzles:verify` | Confere todas as sequências geradas |
+| `npm run licenses:build` | Atualiza os textos de licença após mudar dependências |
+
+## Organização
+
+- `src/core`: regras puras (problemas, rating Glicko-2, revisão, notação), sem React nem navegador
+- `src/services`: chess.com, armazenamento local e carregamento de problemas
+- `src/components` e `src/app`: telas
+- `scripts`: geração e verificação dos problemas
+
+## Licença
+
+GPL-3.0. Problemas do [Lichess](https://database.lichess.org) (CC0). Peças de Colin M.L. Burnett (CC BY-SA 3.0). Demais créditos na tela Licenças. Sem vínculo com o chess.com ou com o Lichess.

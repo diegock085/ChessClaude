@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-feltro: #12292e;
+  --color-feltro-fundo: #0c1e22;
+  --color-feltro-claro: #1c3b41;
+  --color-feltro-linha: #34565c;
+  --color-buxo: #e2be8a;
+  --color-buxo-claro: #efd3a8;
+  --color-jacaranda: #8c4f36;
+  --color-osso: #f2e9da;
+  --color-osso-fosco: #b9c4bf;
+  --color-certo: #9fd3ab;
+  --color-erro: #ee8e74;
+
+  --font-titulo: var(--font-grenze), Georgia, serif;
+  --font-texto: var(--font-alegreya-sans), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-feltro);
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-texto);
+    font-size: 1.125rem;
+    line-height: 1.45;
+    font-variant-numeric: lining-nums;
+    color: var(--color-osso);
+    min-height: 100dvh;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-titulo);
+    font-weight: 500;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  button, a, summary, label { touch-action: manipulation; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible {
+    outline: 3px solid var(--color-buxo-claro);
+    outline-offset: 3px;
+  }
+  /* 16px no mínimo: abaixo disso o iPhone amplia a página ao focar o campo. */
+  input { font-size: 1.125rem; }
+}
+
+@utility botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 0.375rem;
+  font-weight: 700;
+  text-align: center;
+  &:disabled { opacity: 0.5; }
+}
+@utility botao-principal {
+  background: var(--color-buxo);
+  color: var(--color-feltro-fundo);
+  &:hover:not(:disabled) { background: var(--color-buxo-claro); }
+}
+@utility botao-discreto {
+  box-shadow: inset 0 0 0 1.5px var(--color-feltro-linha);
+  &:hover:not(:disabled) { background: var(--color-feltro-claro); }
+}
+@utility campo {
+  min-height: 3rem;
+  width: 100%;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.375rem;
+  background: var(--color-feltro-fundo);
+  box-shadow: inset 0 0 0 1.5px var(--color-feltro-linha);
+}
+@utility elo {
+  text-decoration: underline;
+  text-decoration-color: var(--color-buxo);
+  text-underline-offset: 0.2em;
+  &:hover { color: var(--color-buxo-claro); }
+}
+
+/* A moldura de madeira só aparece quando há espaço; no celular o tabuleiro vai de borda a borda. */
+.moldura { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@media (min-width: 48rem) {
+  .moldura {
+    padding: 0.75rem;
+    border-radius: 0.25rem;
+    background: #4c2a1e;
+    box-shadow: 0 2rem 3rem -1.5rem rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

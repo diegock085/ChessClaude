@@ -1,0 +1,96 @@
+{
+  "source": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+  "sourceUpdatedAt": "2026-12-01",
+  "license": "CC0-1.0",
+  "total": 20150,
+  "bands": [
+    {
+      "band": 600,
+      "count": 1550
+    },
+    {
+      "band": 700,
+      "count": 1550
+    },
+    {
+      "band": 800,
+      "count": 1550
+    },
+    {
+      "band": 900,
+      "count": 1550
+    },
+    {
+      "band": 1000,
+      "count": 1550
+    },
+    {
+      "band": 1100,
+      "count": 1550
+    },
+    {
+      "band": 1200,
+      "count": 1550
+    },
+    {
+      "band": 1300,
+      "count": 1550
+    },
+    {
+      "band": 1400,
+      "count": 1550
+    },
+    {
+      "band": 1500,
+      "count": 1550
+    },
+    {
+      "band": 1600,
+      "count": 1550
+    },
+    {
+      "band": 1700,
+      "count": 1550
+    },
+    {
+      "band": 1800,
+      "count": 1550
+    }
+  ],
+  "themes": {
+    "discoveredAttack": 1295,
+    "kingsideAttack": 1691,
+    "middlegame": 7880,
+    "mateIn1": 2625,
+    "endgame": 10843,
+    "mateIn3": 1399,
+    "mateIn2": 2928,
+    "advancedPawn": 2148,
+    "pawnEndgame": 1198,
+    "promotion": 1161,
+    "sacrifice": 1911,
+    "discoveredCheck": 1235,
+    "backRankMate": 903,
+    "doubleCheck": 850,
+    "opening": 1427,
+    "deflection": 1123,
+    "rookEndgame": 1014,
+    "skewer": 779,
+    "fork": 2356,
+    "exposedKing": 937,
+    "quietMove": 938,
+    "bishopEndgame": 591,
+    "trappedPiece": 555,
+    "attackingF2F7": 582,
+    "smotheredMate": 560,
+    "pin": 1156,
+    "queenEndgame": 559,
+    "hangingPiece": 813,
+    "knightEndgame": 551,
+    "attraction": 1013,
+    "defensiveMove": 1171,
+    "zugzwang": 640,
+    "capturingDefender": 529,
+    "intermezzo": 556
+  }
+}

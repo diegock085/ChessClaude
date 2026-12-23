@@ -1,0 +1,78 @@
+import type { Puzzle, PuzzleMode } from '@/core/puzzle/types'
+import { type GlickoRating, INITIAL_RD, INITIAL_VOLATILITY, updatePuzzleRating } from '@/core/rating/glicko2'
+import { startingPuzzleRating } from '@/core/rating/start'
+import { gradeFor, newReviewCard, type ReviewCard, reviewCard } from '@/core/srs/review'
+import type { AppDb, Attempt, Settings } from './db'
+
+export const DEFAULT_SETTINGS: Settings = { username: 'danheuris', manualRapid: null, lastBackupAt: null }
+
+export async function getSettings(db: AppDb): Promise<Settings> {
+  return { ...DEFAULT_SETTINGS, ...(await db.get('settings', 'main')) }
+}
+
+export async function saveSettings(db: AppDb, patch: Partial<Settings>): Promise<Settings> {
+  const next = { ...(await getSettings(db)), ...patch }
+  await db.put('settings', next, 'main')
+  return next
+}
+
+export const getPuzzleRating = (db: AppDb): Promise<GlickoRating | undefined> => db.get('puzzleRating', 'main')
+
+/** Cria o rating na primeira visita. Depois disso, só os problemas o alteram. */
+export async function ensurePuzzleRating(db: AppDb, rapid: number | null): Promise<GlickoRating> {
+  const saved = await getPuzzleRating(db)
+  if (saved) return saved
+  const created = { rating: startingPuzzleRating(rapid), rd: INITIAL_RD, volatility: INITIAL_VOLATILITY }
+  await db.put('puzzleRating', created, 'main')
+  return created
+}
+
+export const listAttempts = (db: AppDb): Promise<Attempt[]> => db.getAll('attempts')
+export const listCards = (db: AppDb): Promise<ReviewCard[]> => db.getAll('reviewCards')
+
+export interface AttemptInput {
+  puzzle: Puzzle
+  mode: PuzzleMode
+  correct: boolean
+  hint: boolean
+  seconds: number
+  now: Date
+}
+
+async function nextCard(db: AppDb, input: AttemptInput): Promise<ReviewCard | null> {
+  const { puzzle, mode, now } = input
+  const existing = await db.get('reviewCards', puzzle.id)
+  const clean = input.correct && !input.hint
+  if (existing) {
+    // Reencontrar por acaso um problema já agendado só importa se houve erro.
+    return mode === 'revisao' || !clean ? reviewCard(existing, gradeFor(input), now) : null
+  }
+  return clean ? null : newReviewCard(puzzle, 'lichess', now)
+}
+
+/** Grava a tentativa, o rating e a revisão de uma vez. */
+export async function recordAttempt(db: AppDb, input: AttemptInput): Promise<{ before: number; after: number }> {
+  const { puzzle, mode, correct, hint, seconds, now } = input
+  const current = await ensurePuzzleRating(db, null)
+  const next = mode === 'adaptativo' ? updatePuzzleRating(current, puzzle, correct && !hint) : current
+  // Calculado antes da transação: o IndexedDB fecha transações durante esperas externas.
+  const card = await nextCard(db, input)
+
+  const tx = db.transaction(['attempts', 'puzzleRating', 'reviewCards'], 'readwrite')
+  await Promise.all([
+    tx.objectStore('attempts').add({
+      puzzleId: puzzle.id, at: now.getTime(), mode, correct, hint, seconds,
+      themes: puzzle.themes, puzzleRating: puzzle.rating, ratingBefore: current.rating, ratingAfter: next.rating,
+    }),
+    tx.objectStore('puzzleRating').put(next, 'main'),
+    card ? tx.objectStore('reviewCards').put(card) : undefined,
+    tx.done,
+  ])
+  return { before: current.rating, after: next.rating }
+}
+
+/** Recomeça a calibração. O histórico de tentativas continua salvo. */
+export async function resetPuzzleRating(db: AppDb, rapid: number | null): Promise<GlickoRating> {
+  await db.delete('puzzleRating', 'main')
+  return ensurePuzzleRating(db, rapid)
+}
