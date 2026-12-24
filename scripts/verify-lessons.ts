@@ -22,6 +22,9 @@ const NODES = 700_000
 const MAX_MAIN_LOSS = 60
 const MAX_ACCEPT_LOSS = 90
 const MIN_MISTAKE_LOSS = 80
+/** Com a partida já decidida, diferenças grandes entre lances vencedores não importam. */
+const DECIDED = 400
+const MAX_DECIDED_LOSS = 250
 const CACHE = 'scripts/data/avaliacoes.json'
 const ENGINE = `stockfish.js 19.0.2 lite, ${NODES} nós`
 const VALUE: Record<Verdict, number> = { loss: 0, draw: 1, win: 2 }
@@ -94,7 +97,9 @@ async function checkMove(fen: string, san: string, role: Role): Promise<string |
     if (role === 'mistake' ? !worse : worse) return `${san} (${role}): resultado ${best} vira ${got}`
     return null
   }
-  const loss = (await evaluate(fen)) + (await evaluate(next))
+  const kept = -(await evaluate(next))
+  const loss = (await evaluate(fen)) - kept
+  if (role !== 'mistake' && kept >= DECIDED && loss <= MAX_DECIDED_LOSS) return null
   const bad = role === 'mistake' ? loss < MIN_MISTAKE_LOSS : loss > (role === 'main' ? MAX_MAIN_LOSS : MAX_ACCEPT_LOSS)
   return bad ? `${san} (${role}): perde ${loss} centésimos frente ao melhor` : null
 }

@@ -1,24 +1,22 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo } from 'react'
-import { recommend } from '@/core/lesson/recommend'
-import type { Area, Lesson } from '@/core/lesson/types'
-import { useAppData } from '@/state/app-context'
-
-export type LessonInfo = Omit<Lesson, 'steps'> & { total: number }
+import type { LessonInfo } from '@/content/lessons/info'
+import { recommend, weakTheme } from '@/core/lesson/recommend'
+import type { Area } from '@/core/lesson/types'
+import { themeName } from '@/core/puzzle/theme-list'
+import { useStudy } from '@/state/use-study'
 
 const AREAS: { id: Area; title: string }[] = [
   { id: 'meio-jogo', title: 'Meio-jogo' },
   { id: 'finais', title: 'Finais' },
   { id: 'aberturas', title: 'Aberturas' },
 ]
-const DEFAULT_RAPID = 1000
 
 export function LessonList({ lessons }: { lessons: LessonInfo[] }) {
-  const { lessons: saved, settings, rapid } = useAppData()
-  const progress = useMemo(() => new Map(saved.map((l) => [l.id, { step: l.step, completed: l.completedAt !== null }])), [saved])
-  const suggested = recommend(lessons, progress, settings.manualRapid ?? rapid.rapid ?? DEFAULT_RAPID)
+  const { progress, rapid, weakness } = useStudy()
+  const suggested = recommend(lessons, progress, rapid, weakness)
+  const weak = suggested && weakTheme(suggested, weakness)
 
   function status(lesson: LessonInfo): string {
     const p = progress.get(lesson.id)
@@ -34,6 +32,7 @@ export function LessonList({ lessons }: { lessons: LessonInfo[] }) {
           <p className="max-w-prose text-xl">
             {progress.has(suggested.id) ? 'Continue de onde parou' : 'Estude agora'}: {suggested.title}.
           </p>
+          {weak && <p className="mt-1 max-w-prose text-osso-fosco">Ela treina um tema em que você tem errado: {themeName(weak)}.</p>}
           <Link className="botao botao-principal mt-4" href={`/aulas/${suggested.id}`}>
             {progress.has(suggested.id) ? 'Continuar a aula' : 'Começar a aula'}
           </Link>

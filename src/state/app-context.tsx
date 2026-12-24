@@ -1,14 +1,17 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import type { DailySession } from '@/core/daily/session'
 import type { GlickoRating } from '@/core/rating/glicko2'
 import type { ReviewCard } from '@/core/srs/review'
-import { createChessComClient, type RapidResult } from '@/services/chesscom/client'
+import { createChessComClient, type GamesResult, type RapidResult } from '@/services/chesscom/client'
 import { createPuzzleLoader } from '@/services/puzzles/loader'
 import { type AppDb, type Attempt, type LessonProgress, openAppDb, type Settings } from '@/services/storage/db'
 import {
-  ensurePuzzleRating, getPuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, resetPuzzleRating,
+  ensurePuzzleRating, getPuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, listSessions,
+  resetPuzzleRating, updateSession,
 } from '@/services/storage/repo'
+import { createLatestRead } from './latest-read'
 
 export const puzzleLoader = createPuzzleLoader((url) => fetch(url))
 
@@ -19,14 +22,19 @@ export interface AppData {
   attempts: Attempt[]
   cards: ReviewCard[]
   lessons: LessonProgress[]
+  sessions: DailySession[]
   rapid: RapidResult
   /** Relê os dados salvos depois de uma gravação. */
   refresh: () => Promise<void>
   /** Consulta de novo o chess.com, por exemplo após trocar o usuário. */
   refreshRapid: () => Promise<RapidResult>
+  /** Partidas rapid e blitz do usuário, com cache. */
+  fetchGames: () => Promise<GamesResult>
+  /** Grava uma mudança no treino do dia. */
+  changeSession: (day: string, change: (session: DailySession) => DailySession) => Promise<DailySession>
 }
 
-type Actions = Pick<AppData, 'refresh' | 'refreshRapid'>
+type Actions = Pick<AppData, 'refresh' | 'refreshRapid' | 'fetchGames' | 'changeSession'>
 type Snapshot = Omit<AppData, keyof Actions>
 type AppState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: Snapshot }
 
@@ -52,10 +60,11 @@ function chessComFor(db: AppDb) {
 }
 
 async function readSaved(db: AppDb, rapid: RapidResult): Promise<Snapshot | null> {
-  const [settings, rating, attempts, cards, lessons] = await Promise.all([
+  const [settings, rating, attempts, cards, lessons, sessions] = await Promise.all([
     getSettings(db), getPuzzleRating(db), listAttempts(db), listCards(db), listLessonProgress(db),
+    listSessions(db),
   ])
-  return rating ? { db, settings, rating, attempts, cards, lessons, rapid } : null
+  return rating ? { db, settings, rating, attempts, cards, lessons, sessions, rapid } : null
 }
 
 async function fetchRapid({ db, chesscom }: Connection): Promise<RapidResult> {
@@ -88,13 +97,13 @@ async function alignStart(db: AppDb, rapid: number | null): Promise<void> {
 /** Uma conexão por aba, criada só no navegador. */
 let connection: Promise<Connection> | undefined
 const connect = () => (connection ??= openAppDb().then((db) => ({ db, chesscom: chessComFor(db) })))
+const saved = createLatestRead(async () => readSaved((await connect()).db, NO_RAPID))
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>({ status: 'loading' })
 
   const refresh = useCallback(async () => {
-    const { db } = await connect()
-    const next = await readSaved(db, NO_RAPID)
+    const next = await saved.read()
     setState((old) => {
       if (!next) return old
       return { status: 'ready', data: old.status === 'ready' ? { ...next, rapid: old.data.rapid } : next }
@@ -105,9 +114,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const connection = await connect()
     const rapid = await fetchRapid(connection)
     await alignStart(connection.db, rapid.rapid)
-    const data = await readSaved(connection.db, rapid)
-    if (data) setState({ status: 'ready', data })
+    const data = await saved.read()
+    setState((old) => {
+      if (data) return { status: 'ready', data: { ...data, rapid } }
+      return old.status === 'ready' ? { status: 'ready', data: { ...old.data, rapid } } : old
+    })
     return rapid
+  }, [])
+
+  const fetchGames = useCallback(async (): Promise<GamesResult> => {
+    const { db, chesscom } = await connect()
+    const { username } = await getSettings(db)
+    return username ? chesscom.games(username) : { games: [], error: null }
+  }, [])
+
+  const changeSession = useCallback<Actions['changeSession']>(async (day, change) => {
+    const { db } = await connect()
+    const next = await updateSession(db, day, new Date(), change)
+    saved.changed()
+    setState((old) => {
+      if (old.status !== 'ready') return old
+      const sessions = [...old.data.sessions.filter((s) => s.day !== day), next]
+      return { status: 'ready', data: { ...old.data, sessions } }
+    })
+    return next
   }, [])
 
   useEffect(() => {
@@ -128,7 +158,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [refreshRapid])
 
-  const value = useMemo(() => ({ state, actions: { refresh, refreshRapid } }), [state, refresh, refreshRapid])
+  const actions = useMemo(() => ({ refresh, refreshRapid, fetchGames, changeSession }), [refresh, refreshRapid, fetchGames, changeSession])
+  const value = useMemo(() => ({ state, actions }), [state, actions])
   return <AppContext value={value}>{children}</AppContext>
 }
 

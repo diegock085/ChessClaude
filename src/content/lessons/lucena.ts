@@ -1,0 +1,85 @@
+import type { Lesson } from '@/core/lesson/types'
+
+const LUCENA = '1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1'
+
+export const lucena: Lesson = {
+  id: 'lucena',
+  area: 'finais',
+  title: 'Posição de Lucena',
+  summary: 'Torre e peão contra torre: a ponte que garante a vitória.',
+  minutes: 12,
+  range: [1000, 1700],
+  steps: [
+    {
+      kind: 'explain',
+      title: 'O rei preso na frente do peão',
+      side: 'white',
+      start: LUCENA,
+      text: [
+        'Finais de torre são os que mais aparecem. Com um peão a mais, esta é a posição que você quer alcançar: peão na sétima e o seu rei na frente dele.',
+        'O problema é sair. A torre preta fecha a coluna a, e o rei preto vigia c7 e c8.',
+        'Se o rei branco sair sem preparo, as pretas dão xeques sem parar. A solução se chama ponte.',
+      ],
+      claim: { result: 'win' },
+    },
+    {
+      kind: 'explain',
+      title: 'Como a ponte funciona',
+      side: 'white',
+      start: LUCENA,
+      line: 'Rd1+ Ke7 Rd4 Ra1 Kc7 Rc1+ Kb6 Rb1+ Kc6 Rc1+ Kb5 Rb1+ Rb4',
+      text: [
+        'Primeiro, {Rd1+} afasta o rei preto uma coluna. Depois, a torre vai para a quarta fileira.',
+        'O rei sai e recebe xeques. Quando chega a b5, a torre se coloca na frente em b4 e bloqueia o último. Acabaram os xeques, e o peão promove.',
+      ],
+      claim: { result: 'win' },
+    },
+    {
+      kind: 'play',
+      title: 'Construa a ponte',
+      side: 'white',
+      start: LUCENA,
+      text: ['Repita a manobra de memória.'],
+      moves: [
+        { san: 'Rd1+', goal: 'Afaste o rei preto.', accept: { Rc4: 'Também vence, mas a ordem clássica é mais fácil de lembrar.' }, mistakes: { Rc2: 'A torre preta captura, e a vitória vai embora.' } },
+        { san: 'Ke7' },
+        {
+          san: 'Rd4',
+          goal: 'Prepare a ponte: torre na quarta fileira.',
+          note: 'Daqui a torre poderá bloquear xeques na coluna b.',
+          accept: { Rd5: 'Também vence. A quarta fileira é a versão que se aprende.' },
+          mistakes: { Rd2: 'A torre preta captura, e a vitória vai embora.' },
+        },
+        { san: 'Ra1' },
+        { san: 'Kc7', goal: 'Saia com o rei.', accept: { Rb4: 'Também vence. Aqui, treine a saída do rei.' } },
+        { san: 'Rc1+' },
+        { san: 'Kb6', goal: 'Fuja do xeque sem abandonar o peão.', accept: { Kb8: 'Mantém a vitória, mas volta ao começo.' }, mistakes: { Rc4: 'Bloqueia cedo demais: a torre preta captura, e o peão cai.' } },
+        { san: 'Rb1+' },
+        { san: 'Kc6', goal: 'Continue descendo, perto do peão.', accept: { Kc7: 'Mantém a vitória, mas não avança.' }, mistakes: { Ka5: 'O rei se afasta e o peão fica sem defesa: empate.', Kc5: 'O rei se afasta e o peão fica sem defesa: empate.' } },
+        { san: 'Rc1+' },
+        { san: 'Kb5', goal: 'Vá até onde a torre consegue protegê-lo.', accept: { Kb6: 'Mantém a vitória, mas repete a posição.' } },
+        { san: 'Rb1+' },
+        { san: 'Rb4', goal: 'Complete a ponte.', note: 'Sem xeques, as pretas não impedem a promoção.', mistakes: { Kc5: 'A torre preta captura o peão de b7: empate.' } },
+      ],
+      claim: { result: 'win' },
+    },
+    {
+      kind: 'puzzles',
+      title: 'Problemas: finais de torre',
+      text: ['Três finais de torre do seu nível. Procure xeques e torres ativas.'],
+      theme: 'rookEndgame',
+      count: 3,
+    },
+    {
+      kind: 'engine',
+      title: 'Vença a posição de Lucena',
+      side: 'white',
+      start: LUCENA,
+      goal: 'win',
+      level: 'maximo',
+      movesGoal: 0,
+      text: ['O adversário pode escolher outra defesa. A ideia não muda: torre na quarta fileira, rei para fora, ponte.'],
+      claim: { result: 'win' },
+    },
+  ],
+}

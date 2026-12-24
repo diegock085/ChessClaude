@@ -1,15 +1,14 @@
 import type { Metadata } from 'next'
-import { LESSONS } from '@/content/lessons'
+import { LESSON_INFOS } from '@/content/lessons/info'
 import { WithAppData } from '@/state/app-context'
 import { LessonList } from './lesson-list'
 
 export const metadata: Metadata = { title: 'Aulas' }
 
 export default function Page() {
-  const lessons = LESSONS.map(({ steps, ...info }) => ({ ...info, total: steps.length }))
   return (
     <WithAppData>
-      <LessonList lessons={lessons} />
+      <LessonList lessons={LESSON_INFOS} />
     </WithAppData>
   )
 }

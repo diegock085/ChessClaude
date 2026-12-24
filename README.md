@@ -1,6 +1,6 @@
 # Chess Claude
 
-Site pessoal de treino de xadrez, em português: aulas interativas, problemas do seu nível, treino por tema e revisão dos erros com repetição espaçada. Sem login e sem banco de dados: o progresso fica no navegador, com backup em arquivo.
+Site pessoal de treino de xadrez, em português: treino diário de 15 minutos, aulas interativas, problemas do seu nível, treino por tema e revisão dos erros com repetição espaçada, além de sequência, nível e evolução. Sem login e sem banco de dados: o progresso fica no navegador, com backup em arquivo.
 
 ## Rodar
 
@@ -26,7 +26,7 @@ npm run dev
 
 ## Organização
 
-- `src/core`: regras puras (aulas, problemas, rating Glicko-2, revisão, notação), sem React nem navegador
+- `src/core`: regras puras (treino do dia, aulas, problemas, rating Glicko-2, revisão, notação), sem React nem navegador
 - `src/content/lessons`: aulas como dados tipados
 - `src/services`: Stockfish, tablebase, chess.com, armazenamento local e carregamento de problemas
 - `src/components` e `src/app`: telas

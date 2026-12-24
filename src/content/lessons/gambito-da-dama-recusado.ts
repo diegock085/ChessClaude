@@ -1,0 +1,100 @@
+import type { Lesson } from '@/core/lesson/types'
+
+const QGD = 'd4 d5 c4 e6 Nc3 Nf6 Bg5'
+const MAIN = `${QGD} Be7 e3 O-O Nf3 Nbd7 Rc1 c6 Bd3`
+
+export const gambitoDaDamaRecusado: Lesson = {
+  id: 'gambito-da-dama-recusado',
+  area: 'aberturas',
+  title: 'Gambito da Dama Recusado',
+  summary: 'Uma defesa sólida contra 1.d4, com uma armadilha e o avanço que liberta as pretas.',
+  minutes: 18,
+  range: [900, 1700],
+  steps: [
+    {
+      kind: 'explain',
+      title: 'Segure o centro',
+      side: 'black',
+      line: 'd4 d5 c4 e6 Nc3 Nf6',
+      text: [
+        'Contra {d4}, você já responde {d5}. Quando as brancas atacam o peão com {c4}, a resposta mais sólida é {e6}: se capturarem, outro peão ocupa d5.',
+        'O preço é o bispo de c8, que fica atrás do próprio peão. Boa parte da estratégia preta é encontrar uma saída para ele.',
+      ],
+      claim: { cp: [0, 70] },
+    },
+    {
+      kind: 'play',
+      title: 'Monte a defesa',
+      side: 'black',
+      setup: 'd4 d5 c4',
+      text: ['Desenvolva na ordem: centro, cavalo, bispo, roque.'],
+      moves: [
+        { san: 'e6', goal: 'Defenda d5 com um peão.', accept: { c6: 'É a Defesa Eslava, também excelente. Ela tem aula própria.', dxc4: 'É o Gambito Aceito: jogável, mas entrega o centro. Aqui, segure-o.' } },
+        { san: 'Nc3' },
+        { san: 'Nf6', goal: 'Desenvolva e some um defensor em d5.', accept: { Be7: 'Também é bom, em outra ordem.', c6: 'Também é bom, e leva a uma mistura com a Eslava.' } },
+        { san: 'Bg5' },
+        { san: 'Be7', goal: 'O seu cavalo está cravado. Desfaça a cravada.', accept: { Nbd7: 'Também é bom, e esconde uma armadilha que você verá no próximo passo.' } },
+        { san: 'e3' },
+        { san: 'O-O', goal: 'Proteja o rei.', accept: { Nbd7: 'Também é bom. O roque costuma vir antes.', h6: 'É útil: pergunta ao bispo para onde ele vai.' } },
+        { san: 'Nf3' },
+        { san: 'Nbd7', goal: 'Complete os cavalos, sem bloquear o peão c.', note: 'Em c6, o cavalo atrapalharia os avanços c6 e c5.', accept: { h6: 'É uma ordem muito jogada. Aqui, complete o desenvolvimento.', c6: 'Também é sólido.', b6: 'Também é bom: prepara o bispo em b7.' } },
+      ],
+      claim: { cp: [0, 80] },
+    },
+    {
+      kind: 'play',
+      title: 'A armadilha do Elefante',
+      side: 'black',
+      setup: `${QGD} Nbd7 cxd5 exd5 Nxd5`,
+      text: ['As brancas acham que o cavalo de f6 está cravado e pegaram o peão de d5. Mostre que não está.'],
+      moves: [
+        {
+          san: 'Nxd5',
+          goal: 'Capture mesmo assim.',
+          note: 'Você entrega a dama por dois lances.',
+        },
+        { san: 'Bxd8' },
+        { san: 'Bb4+', goal: 'Dê o xeque que obriga as brancas a devolver a dama.', note: 'O único bloqueio é com a dama.', mistakes: { Kxd8: 'Com calma: primeiro o xeque. Assim, você só tem duas peças pela dama.' } },
+        { san: 'Qd2' },
+        { san: 'Bxd2+', goal: 'Recupere a dama.', accept: { Kxd8: 'Também vence: a dama branca não tem como fugir da cravada.' } },
+        { san: 'Kxd2' },
+        { san: 'Kxd8', goal: 'Capture o bispo.', note: 'Conta final: você tem uma peça a mais por um peão.' },
+      ],
+      claim: { cp: [-650, -250] },
+    },
+    {
+      kind: 'explain',
+      title: 'O avanço que liberta',
+      side: 'black',
+      setup: MAIN,
+      line: 'dxc4 Bxc4 Nd5 Bxe7 Qxe7 O-O Nxc3 Rxc3 e5',
+      text: [
+        'As pretas estão apertadas. Quem tem menos espaço deve trocar peças.',
+        'Esta é a manobra de Capablanca: capturar em c4 na hora em que o bispo já gastou um lance, oferecer trocas com {Nd5} e avançar e5.',
+        'Depois de e5, a diagonal do bispo de c8 se abre, e o problema principal está resolvido.',
+      ],
+      claim: { cp: [0, 90] },
+    },
+    {
+      kind: 'play',
+      title: 'Liberte-se',
+      side: 'black',
+      setup: MAIN,
+      text: ['Execute a manobra.'],
+      moves: [
+        { san: 'dxc4', goal: 'O bispo acabou de ir a d3. Faça-o andar de novo.', accept: { h6: 'É útil antes da captura. Aqui, vá direto.' } },
+        { san: 'Bxc4' },
+        { san: 'Nd5', goal: 'Ofereça a troca dos bispos.', accept: { h6: 'Também é bom, para perguntar ao bispo antes.', b5: 'É outro plano: ganha espaço na ala da dama.', a6: 'É outro plano: prepara b5 e c5.' } },
+        { san: 'Bxe7' },
+        { san: 'Qxe7', goal: 'Recapture desenvolvendo.' },
+        { san: 'O-O' },
+        { san: 'Nxc3', goal: 'Troque mais uma peça.' },
+        { san: 'Rxc3' },
+        { san: 'e5', goal: 'O avanço que solta o bispo de c8.', note: 'Menos peças e linhas abertas: a posição preta respira.' },
+      ],
+      claim: { cp: [0, 90] },
+    },
+    { kind: 'engine', title: 'Treino de pretas', side: 'black', setup: 'd4 d5 c4 e6 Nc3', goal: 'play', level: 'nivel', movesGoal: 11, text: ['Onze lances. Complete o desenvolvimento e procure o momento de c5 ou e5.'], claim: { cp: [0, 80] } },
+    { kind: 'engine', title: 'Treino de brancas', side: 'white', setup: 'd4 d5 c4 e6 Nc3 Nf6', goal: 'play', level: 'nivel', movesGoal: 10, text: ['Dez lances do outro lado. {Bg5} e {cxd5} são os planos mais claros.'], claim: { cp: [0, 80] } },
+  ],
+}

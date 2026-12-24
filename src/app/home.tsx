@@ -3,20 +3,25 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Board } from '@/components/board/board'
+import { BLOCK_DONE } from '@/components/daily/block-strip'
+import { DayBoard } from '@/components/progress/day-board'
 import { nextPuzzle } from '@/components/puzzle/next-puzzle'
 import { Notices } from '@/components/ui/notices'
-import { PawnFile } from '@/components/ui/pawn-file'
 import { useNow } from '@/components/ui/use-now'
+import type { LessonInfo } from '@/content/lessons/info'
+import { activeSession, type Block, closeBlock, targets } from '@/core/daily/session'
+import { streak } from '@/core/daily/streak'
+import { lessonOfTheDay } from '@/core/lesson/recommend'
 import { startPuzzle } from '@/core/puzzle/session'
 import type { Puzzle } from '@/core/puzzle/types'
 import { dueCards } from '@/core/srs/review'
-import { localDay } from '@/core/stats/day'
-import { solvedOn } from '@/core/stats/themes'
 import { useAppData } from '@/state/app-context'
+import { useStudy } from '@/state/use-study'
 
-export function Home() {
+export function Home({ lessons }: { lessons: LessonInfo[] }) {
   const app = useAppData()
-  const { attempts, cards, rating, rapid, settings } = app
+  const { cards, sessions } = app
+  const study = useStudy()
   const now = useNow()
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
   const due = dueCards(cards, now).length
@@ -24,49 +29,76 @@ export function Home() {
 
   useEffect(() => {
     let active = true
-    nextPuzzle(initial.current, { mode: due > 0 ? 'revisao' : 'adaptativo' })
+    nextPuzzle(initial.current, { mode: 'adaptativo' })
       .then((p) => active && setPuzzle(p))
       // Sem a prévia, o botão continua funcionando e a tela de treino explica a falha.
       .catch((cause: unknown) => console.error('Prévia indisponível', cause))
     return () => {
       active = false
     }
-  }, [due])
+  }, [])
+
+  const session = activeSession(sessions, now)
+  const completed = sessions.filter((s) => s.completedAt !== null).map((s) => s.day)
+  const { current } = streak(completed, session.day)
+  const complete = session.completedAt !== null
+  const started = session.done.revisao || session.seconds.revisao > 0
+  const lesson = lessonOfTheDay(lessons, study.progress, study.rapid, study.weakness)
+  // Com a fila vazia, a lista já mostra os minutos extras dos problemas.
+  const goal = targets(due === 0 && !session.done.revisao ? closeBlock(session, 'revisao', now) : session)
+  const plan: { block: Block; text: string }[] = [
+    { block: 'revisao', text: due === 0 ? (session.seconds.revisao > 0 ? 'Revisão de erros' : 'Revisão em dia') : due === 1 ? 'Rever 1 erro' : `Rever ${due} erros` },
+    { block: 'problemas', text: 'Problemas do seu nível' },
+    { block: 'aula', text: lesson ? `Aula: ${lesson.title}` : 'Aula' },
+  ]
 
   const position = puzzle && startPuzzle(puzzle)
-  const href = due > 0 ? '/problemas/treino?modo=revisao' : `/problemas/treino${puzzle ? `?id=${puzzle.id}` : ''}`
-  const rapidNow = settings.manualRapid ?? rapid.rapid
+  const puzzleHref = `/problemas/treino${puzzle ? `?id=${puzzle.id}` : ''}`
 
   return (
     <div className="gap-10 md:grid md:grid-cols-[minmax(0,min(36rem,calc(100dvh-9rem)))_minmax(16rem,1fr)]">
-      <Link href={href} aria-label="Abrir o problema" className="block" draggable={false}>
-        {position ? (
-          <Board id="previa" drawable={false} fen={position.fen} orientation={position.playerColor} lastMove={position.lastMove} />
-        ) : (
-          <div className="moldura"><div className="aspect-square bg-feltro-claro" /></div>
-        )}
-      </Link>
-      <div className="px-5 pt-4 md:px-0 md:pt-2">
-        <h1 className="text-5xl md:text-6xl">Sua vez</h1>
+      <div className="px-5 pt-6 md:order-2 md:px-0 md:pt-2">
+        <h1 className="text-5xl md:text-6xl">{complete ? 'Feito por hoje' : 'Sua vez'}</h1>
         <p className="mt-1 max-w-prose leading-snug md:mt-2 md:text-xl">
-          {due > 0
-            ? `${due === 1 ? 'Um erro antigo voltou' : `${due} erros antigos voltaram`} para você acertar.`
-            : position
-              ? `${position.playerColor === 'white' ? 'Brancas' : 'Pretas'} jogam nesta posição, escolhida para o seu nível.`
-              : 'Problemas escolhidos para o seu nível.'}
+          {complete
+            ? `Treino completo. ${current === 1 ? 'A sequência começou.' : `São ${current} dias seguidos.`}`
+            : current > 0
+              ? `Treine 15 minutos para chegar a ${current + 1} dias seguidos.`
+              : 'Quinze minutos, três partes. Complete todas para começar uma sequência.'}
         </p>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
-          <Link className="botao botao-principal" href={href}>{due > 0 ? 'Revisar erros' : 'Resolver este problema'}</Link>
-          <Link className="botao botao-discreto" href="/problemas">Escolher um tema</Link>
+        {!complete && (
+          <ul className="mt-4 max-w-sm">
+            {plan.map(({ block, text }) => {
+              const skip = block === 'revisao' && due === 0 && session.seconds.revisao === 0
+              return (
+                <li key={block} className="flex justify-between gap-4 border-b border-feltro-linha py-1.5">
+                  <span className={session.done[block] || skip ? 'text-osso-fosco' : ''}>{text}</span>
+                  {!skip && <span className="whitespace-nowrap text-osso-fosco">{session.done[block] ? BLOCK_DONE[block] : `${Math.round(goal[block] / 60)} min`}</span>}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
+          {complete
+            ? <Link className="botao botao-principal" href="/problemas/treino">Resolver mais problemas</Link>
+            : <Link className="botao botao-principal" href="/treino">{started ? 'Continuar o treino' : 'Começar o treino'}</Link>}
         </div>
-        <div className="mt-8"><PawnFile solved={solvedOn(attempts, localDay(now))} /></div>
-        <dl className="mt-8 grid max-w-sm grid-cols-[1fr_auto] gap-y-1">
-          <dt className="text-osso-fosco">Rating de problemas</dt>
-          <dd className="font-bold">{Math.round(rating.rating)}</dd>
-          <dt className="text-osso-fosco">Rapid no chess.com</dt>
-          <dd className="font-bold">{rapidNow ?? 'sem dados'}</dd>
-        </dl>
+        <div className="mt-8"><DayBoard completed={completed} today={session.day} weeks={1} /></div>
         <Notices now={now} />
+      </div>
+      <div className="mt-8 md:order-1 md:mt-0">
+        <Link href={puzzleHref} aria-label="Abrir o problema" className="block" draggable={false}>
+          {position ? (
+            <Board id="previa" drawable={false} fen={position.fen} orientation={position.playerColor} lastMove={position.lastMove} />
+          ) : (
+            <div className="moldura"><div className="aspect-square bg-feltro-claro" /></div>
+          )}
+        </Link>
+        <p className="px-5 py-3 md:px-0">
+          {position && `${position.playerColor === 'white' ? 'Brancas' : 'Pretas'} jogam. `}
+          <Link className="elo" href={puzzleHref}>Resolver este problema</Link>
+        </p>
       </div>
     </div>
   )

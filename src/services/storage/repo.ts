@@ -1,3 +1,4 @@
+import { type DailySession, newSession } from '@/core/daily/session'
 import type { Puzzle, PuzzleMode } from '@/core/puzzle/types'
 import { type GlickoRating, INITIAL_RD, INITIAL_VOLATILITY, updatePuzzleRating } from '@/core/rating/glicko2'
 import { startingPuzzleRating } from '@/core/rating/start'
@@ -39,6 +40,19 @@ export async function saveLessonStep(db: AppDb, id: string, step: number, comple
   const at = now.getTime()
   await tx.store.put({ id, step, completedAt: saved?.completedAt ?? (completed ? at : null), updatedAt: at })
   await tx.done
+}
+
+export const listSessions = (db: AppDb): Promise<DailySession[]> => db.getAll('dailySessions')
+
+/** Aplica uma mudança à sessão do dia numa só transação, para que nenhuma gravação se perca. */
+export async function updateSession(
+  db: AppDb, day: string, now: Date, change: (session: DailySession) => DailySession,
+): Promise<DailySession> {
+  const tx = db.transaction('dailySessions', 'readwrite')
+  const next = change((await tx.store.get(day)) ?? newSession(now, day))
+  await tx.store.put(next)
+  await tx.done
+  return next
 }
 
 export interface AttemptInput {

@@ -98,8 +98,8 @@ test('erro volta na revisão no dia seguinte', async ({ page }) => {
   await page.goto('/problemas')
   await expect(page.getByRole('link', { name: 'Revisão em dia' })).toBeVisible()
   await page.clock.setSystemTime(new Date('2026-12-24T07:00:00-03:00'))
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Revisar erros' }).click()
+  await page.goto('/problemas')
+  await page.getByRole('link', { name: 'Revisar 1 erro' }).click()
   await waitTurn(page)
   await tapMove(page, 'a2', 'e6')
   await waitTurn(page)
@@ -212,7 +212,7 @@ test('app aberto de um dia para o outro mostra a revisão do novo dia', async ({
   await expect(board(page)).toBeVisible()
   await page.clock.setSystemTime(new Date('2026-12-24T07:00:00-03:00'))
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-  await expect(page.getByRole('link', { name: 'Revisar erros' })).toBeVisible()
+  await expect(page.getByText('Rever 1 erro')).toBeVisible()
 })
 
 test('recomeçar a calibração pede confirmação', async ({ page }) => {

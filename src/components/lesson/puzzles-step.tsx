@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { nextPuzzle } from '@/components/puzzle/next-puzzle'
 import { Solver } from '@/components/puzzle/solver'
 import type { PuzzlesStep } from '@/core/lesson/types'
@@ -16,7 +16,8 @@ export function PuzzlesView({ step, onDone, nextLabel }: StepProps<PuzzlesStep>)
   const latest = useRef(app)
   const [view, setView] = useState<View>({ kind: 'intro' })
   const [loading, setLoading] = useState(false)
-  useEffect(() => {
+  // Antes da pintura: um clique logo após salvar já precisa encontrar os dados novos.
+  useLayoutEffect(() => {
     latest.current = app
   }, [app])
 

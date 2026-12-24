@@ -19,7 +19,7 @@ function StepView({ step, ...props }: { step: LessonStep; onDone: () => void; ne
   }
 }
 
-export function LessonPlayer({ lesson }: { lesson: Lesson }) {
+export function LessonPlayer({ lesson, onFinished }: { lesson: Lesson; onFinished?: () => void }) {
   const { db, lessons, refresh } = useAppData()
   const total = lesson.steps.length
   const [index, setIndex] = useState(() => Math.min(lessons.find((l) => l.id === lesson.id)?.step ?? 0, total - 1))
@@ -42,9 +42,9 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     setFinished(end)
     // Aula concluída recomeça do início na próxima visita.
     setIndex(end ? 0 : to)
-    void save(end ? 0 : to, end)
+    void save(end ? 0 : to, end).then(() => end && onFinished?.())
     window.scrollTo({ top: 0 })
-  }, [save, total])
+  }, [onFinished, save, total])
   const next = useCallback(() => go(index + 1), [go, index])
 
   const step = lesson.steps[index]

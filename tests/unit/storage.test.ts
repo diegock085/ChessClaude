@@ -5,8 +5,9 @@ import { type AppDb, openAppDb } from '@/services/storage/db'
 import { createBackup, importBackup, MAX_BACKUP_SIZE, parseBackup, readBackupFile, restoreSafetyCopy } from '@/services/storage/backup'
 import {
   ensurePuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, recordAttempt, resetPuzzleRating,
-  saveLessonStep, saveSettings,
+  listSessions, saveLessonStep, saveSettings, updateSession,
 } from '@/services/storage/repo'
+import { addTime, closeBlock } from '@/core/daily/session'
 import type { Puzzle } from '@/core/puzzle/types'
 
 const puzzle: Puzzle = {
@@ -167,5 +168,48 @@ describe('progresso das aulas', () => {
     const upgraded = await openAppDb(name)
     expect(await getSettings(upgraded)).toMatchObject({ username: 'x', manualRapid: 900, sound: true })
     expect(await listLessonProgress(upgraded)).toEqual([])
+  })
+})
+
+describe('treino do dia salvo', () => {
+  it('cria a sessão e soma mudanças simultâneas sem perder nenhuma', async () => {
+    await Promise.all([
+      updateSession(db, '2026-01-10', now, (s) => addTime(s, 'revisao', 5, now)),
+      updateSession(db, '2026-01-10', now, (s) => addTime(s, 'revisao', 7, now)),
+    ])
+    expect(await listSessions(db)).toMatchObject([{ day: '2026-01-10', seconds: { revisao: 12 } }])
+  })
+  it('entra no backup; os das versões 1 e 2 continuam válidos', async () => {
+    await updateSession(db, '2026-01-10', now, (s) => closeBlock(s, 'revisao', now))
+    const backup = JSON.parse(JSON.stringify(await createBackup(db, now)))
+    const other = await openAppDb(`outro-${n++}`)
+    await importBackup(other, parseBackup(JSON.stringify(backup)))
+    expect(await listSessions(other)).toEqual(await listSessions(db))
+    delete backup.data.dailySessions
+    backup.schemaVersion = 2
+    await importBackup(other, parseBackup(JSON.stringify(backup)))
+    expect(await listSessions(other)).toEqual([])
+  })
+  it('recusa backup com data inventada', async () => {
+    await updateSession(db, '2026-01-10', now, (s) => s)
+    const backup = JSON.parse(JSON.stringify(await createBackup(db, now)))
+    backup.data.dailySessions[0].day = 'ontem'
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(/backup/)
+  })
+  it('atualiza o banco da versão 2 sem perder dados', async () => {
+    const name = `v2-${n++}`
+    const old = await openDB(name, 2, {
+      upgrade(d) {
+        for (const s of ['settings', 'puzzleRating', 'chesscomCache', 'safety']) d.createObjectStore(s)
+        d.createObjectStore('attempts', { autoIncrement: true })
+        d.createObjectStore('reviewCards', { keyPath: 'id' })
+        d.createObjectStore('lessonProgress', { keyPath: 'id' })
+      },
+    })
+    await old.put('lessonProgress', { id: 'italiana', step: 2, completedAt: null, updatedAt: 1 })
+    old.close()
+    const upgraded = await openAppDb(name)
+    expect(await listLessonProgress(upgraded)).toHaveLength(1)
+    expect(await listSessions(upgraded)).toEqual([])
   })
 })

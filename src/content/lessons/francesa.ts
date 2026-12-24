@@ -1,0 +1,90 @@
+import type { Lesson } from '@/core/lesson/types'
+
+const ADVANCE = 'e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6'
+
+export const francesa: Lesson = {
+  id: 'francesa',
+  area: 'aberturas',
+  title: 'Defesa Francesa',
+  summary: 'A Variante do Avanço: espaço para as brancas, ataque a d4 para as pretas.',
+  minutes: 16,
+  range: [900, 1700],
+  steps: [
+    {
+      kind: 'explain',
+      title: 'Uma cadeia de cada lado',
+      side: 'white',
+      line: 'e4 e6 d4 d5 e5',
+      text: [
+        '{e6} prepara {d5}. Com {e5}, as brancas ganham espaço e deixam o bispo de c8 atrás dos próprios peões.',
+        'A partida gira em torno de d4. Se as brancas o sustentarem, atacam na ala do rei. Se ele cair, o centro branco desmonta.',
+      ],
+      claim: { cp: [0, 80] },
+    },
+    {
+      kind: 'play',
+      title: 'Sustente d4',
+      side: 'white',
+      setup: 'e4 e6',
+      text: ['Jogue o avanço e defenda a base da cadeia.'],
+      moves: [
+        { san: 'd4', goal: 'Ocupe o centro.', accept: { Nf3: 'É bom, mas o centro inteiro está disponível.' } },
+        { san: 'd5' },
+        { san: 'e5', goal: 'Ganhe espaço e prenda o bispo de c8.', accept: { Nc3: 'É a linha clássica, muito boa. Aqui, treine o avanço.', Nd2: 'É a Variante Tarrasch, muito boa. Aqui, treine o avanço.', exd5: 'A troca é segura, mas solta o bispo preto. Aqui, treine o avanço.' } },
+        { san: 'c5' },
+        { san: 'c3', goal: 'Defenda d4 com um peão, para recapturar com peão.', accept: { Nf3: 'Defende, mas se houver troca em d4 você recaptura com peça e perde o centro.' } },
+        { san: 'Nc6' },
+        { san: 'Nf3', goal: 'Mais um defensor.' },
+        { san: 'Qb6' },
+        {
+          san: 'a3',
+          goal: 'Prepare b4, para aliviar a pressão ganhando espaço.',
+          note: 'Se as pretas trocarem em c5, você avança b4 com tempo.',
+          accept: { Be2: 'É simples e sólido.', Bd3: 'É um gambito: entrega d4 por ataque. Veja no próximo passo o motivo.' },
+        },
+      ],
+      claim: { cp: [0, 90] },
+    },
+    {
+      kind: 'play',
+      title: 'O peão envenenado em d4',
+      side: 'white',
+      setup: `${ADVANCE} Bd3 cxd4 cxd4 Nxd4`,
+      text: ['O seu bispo em d3 tapa a visão da dama, e as pretas acharam que d4 estava solto.'],
+      moves: [
+        { san: 'Nxd4', goal: 'Recapture.' },
+        { san: 'Qxd4' },
+        { san: 'Bb5+', goal: 'Tire o bispo da frente da dama com um xeque.', note: 'Ataque descoberto: as pretas saem do xeque, e a dama de d4 cai. De pretas, jogue {Bd7} antes de pegar em d4.' },
+      ],
+      claim: { cp: [450, 1500] },
+    },
+    {
+      kind: 'play',
+      title: 'Jogue de pretas',
+      side: 'black',
+      setup: 'e4',
+      text: ['Agora some atacantes contra d4 sem cair na armadilha.'],
+      moves: [
+        { san: 'e6', goal: 'Prepare d5.', accept: { e5: 'É a sua resposta de sempre. Aqui, experimente a Francesa.' } },
+        { san: 'd4' },
+        { san: 'd5', goal: 'Desafie o centro.' },
+        { san: 'e5' },
+        { san: 'c5', goal: 'Ataque a base da cadeia.' },
+        { san: 'c3' },
+        { san: 'Nc6', goal: 'Mais um atacante.', accept: { Qb6: 'Também é bom, em outra ordem.', Bd7: 'Também é bom, preparando a troca do bispo ruim.' } },
+        { san: 'Nf3' },
+        { san: 'Qb6', goal: 'Mais um, olhando também para b2.', accept: { Bd7: 'Também é bom, com a dama para depois.' } },
+        { san: 'Bd3' },
+        {
+          san: 'Bd7',
+          goal: 'Não pegue em d4 ainda. Tire o truque do xeque em b5.',
+          note: 'Agora a captura em d4 passa a ser ameaça de verdade.',
+          accept: { cxd4: 'Também é bom, se você não continuar pegando em d4 com o cavalo.' },
+        },
+      ],
+      claim: { cp: [0, 110] },
+    },
+    { kind: 'engine', title: 'Treino de brancas', side: 'white', setup: 'e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3', goal: 'play', level: 'nivel', movesGoal: 10, text: ['Sustente d4, roque e só então olhe para a ala do rei.'], claim: { cp: [0, 90] } },
+    { kind: 'engine', title: 'Treino de pretas', side: 'black', setup: 'e4 e6 d4 d5 e5', goal: 'play', level: 'nivel', movesGoal: 10, text: ['Ataque d4 com c5, Cc6 e Db6. Depois, procure trocar o bispo de c8.'], claim: { cp: [0, 80] } },
+  ],
+}

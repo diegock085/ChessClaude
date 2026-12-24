@@ -1,0 +1,106 @@
+import type { Lesson } from '@/core/lesson/types'
+
+export const taticas: Lesson = {
+  id: 'taticas',
+  area: 'meio-jogo',
+  title: 'As cinco táticas essenciais',
+  summary: 'Garfo, cravada, espeto, ataque descoberto e desvio, com um exemplo de cada.',
+  minutes: 15,
+  range: [600, 1400],
+  steps: [
+    {
+      kind: 'explain',
+      title: 'Procure nesta ordem',
+      side: 'white',
+      start: '8/2N2pkp/p2r2p1/1p6/1P5P/P4RP1/5P2/2b3K1 w - - 3 34',
+      arrows: ['c7e8'],
+      text: [
+        'Quase toda tática começa com um lance que o adversário não pode ignorar. Por isso, olhe sempre nesta ordem: xeques, capturas, ameaças.',
+        'Depois, procure alvos: rei exposto, peças sem defesa e peças alinhadas.',
+        'Aqui, o rei em g7 e a torre em d6 estão ao alcance do mesmo salto de cavalo.',
+      ],
+      claim: { cp: [250, 1200] },
+    },
+    {
+      kind: 'play',
+      title: 'Garfo',
+      side: 'white',
+      start: '8/2N2pkp/p2r2p1/1p6/1P5P/P4RP1/5P2/2b3K1 w - - 3 34',
+      text: ['Uma peça ataca duas ao mesmo tempo.'],
+      moves: [
+        { san: 'Ne8+', goal: 'Dê um xeque que ataque também a torre.', note: 'O rei tem de sair, e a torre fica.' },
+        { san: 'Kg8' },
+        { san: 'Nxd6', goal: 'Leve a torre.', note: 'Cavalos são os melhores garfadores: atacam sem serem atacados de volta por dama, torre ou bispo.' },
+      ],
+      claim: { cp: [250, 1200] },
+    },
+    {
+      kind: 'play',
+      title: 'Cravada',
+      side: 'white',
+      start: '8/p2p1k1p/1p2p3/8/5q2/4R3/5KR1/8 w - - 2 41',
+      text: ['A dama preta deu xeque. Rei e dama pretos estão na mesma coluna.'],
+      moves: [
+        {
+          san: 'Rf3',
+          goal: 'Bloqueie o xeque cravando a dama no rei.',
+          note: 'A dama não pode sair da coluna, porque o rei ficaria em xeque.',
+        },
+        { san: 'Qxf3+' },
+        { san: 'Kxf3', goal: 'Recapture.', note: 'Você trocou uma torre pela dama.' },
+      ],
+    },
+    {
+      kind: 'play',
+      title: 'Espeto',
+      side: 'black',
+      start: '8/8/2P4R/p4p2/P3k3/1P4PK/5P2/2r5 b - - 0 44',
+      text: ['É a cravada ao contrário: a peça valiosa está na frente e, ao sair, entrega a de trás.'],
+      moves: [
+        { san: 'Rh1+', goal: 'Rei e torre brancos estão na mesma coluna. Aproveite.', note: 'O rei sai, e a torre de h6 fica exposta.' },
+        { san: 'Kg2' },
+        { san: 'Rxh6', goal: 'Leve a torre.' },
+      ],
+      claim: { cp: [-1500, -200] },
+    },
+    {
+      kind: 'play',
+      title: 'Ataque descoberto',
+      side: 'white',
+      start: '3q2k1/1p3ppp/p3p3/4P3/8/1P1B3P/Pb3PP1/3Q2K1 w - - 1 24',
+      text: ['Uma peça sai da frente e outra passa a atacar. As damas se olham pela coluna d, e só o seu bispo está no meio.'],
+      moves: [
+        {
+          san: 'Bxh7+',
+          goal: 'Tire o bispo da coluna com um xeque.',
+          note: 'O xeque obriga a resposta, e a dama preta não tem tempo de fugir.',
+          mistakes: { 'Be4': 'O bispo sai sem xeque, e as pretas capturam a sua dama primeiro.' },
+        },
+        { san: 'Kxh7' },
+        { san: 'Qxd8', goal: 'Leve a dama.', note: 'Um bispo pela dama.' },
+      ],
+      claim: { cp: [400, 2000] },
+    },
+    {
+      kind: 'play',
+      title: 'Desvio',
+      side: 'white',
+      start: '3r2k1/p4p2/1p5p/2pq4/8/6P1/P2Q2PP/4R1K1 w - - 0 29',
+      text: ['A dama preta em d5 está defendida pela torre de d8. Obrigue o defensor a sair.'],
+      moves: [
+        {
+          san: 'Re8+',
+          goal: 'Dê um xeque que a torre preta precise capturar.',
+          note: 'A torre abandona a coluna d.',
+          mistakes: { Qxd5: 'A torre recaptura, e a chance passou. Primeiro afaste o defensor.' },
+        },
+        { san: 'Rxe8' },
+        { san: 'Qxd5', goal: 'A dama ficou sem defesa.', note: 'Você deu uma torre e ganhou a dama.' },
+      ],
+      claim: { cp: [200, 1200] },
+    },
+    { kind: 'puzzles', title: 'Problemas: garfo', text: ['Três garfos do seu nível.'], theme: 'fork', count: 3 },
+    { kind: 'puzzles', title: 'Problemas: cravada', text: ['Três cravadas. Às vezes a cravada já existe, e o que falta é atacar a peça presa.'], theme: 'pin', count: 3 },
+    { kind: 'puzzles', title: 'Problemas: ataque descoberto', text: ['Dois ataques descobertos para fechar.'], theme: 'discoveredAttack', count: 2 },
+  ],
+}

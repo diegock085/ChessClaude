@@ -1,4 +1,6 @@
+import { themeName } from '../puzzle/theme-list'
 import { localDay } from './day'
+import { type DayValue, lastPerDay } from './games'
 
 interface AttemptLike {
   themes: string[]
@@ -39,3 +41,20 @@ export function weaknessMap(stats: ReadonlyMap<string, ThemeStat>): Map<string, 
 export function solvedOn(attempts: readonly AttemptLike[], day: string): number {
   return attempts.filter((a) => a.correct && localDay(new Date(a.at)) === day).length
 }
+
+export interface ThemeRate extends ThemeStat {
+  id: string
+  /** Fração de acertos, de 0 a 1. */
+  rate: number
+}
+
+/** Temas do site com amostra suficiente, do pior para o melhor. */
+export function weakThemes(attempts: readonly Pick<AttemptLike, 'themes' | 'correct'>[]): ThemeRate[] {
+  return [...themeStats(attempts)]
+    .filter(([id, s]) => s.attempts >= MIN_SAMPLE && themeName(id) !== undefined)
+    .map(([id, s]) => ({ id, ...s, rate: s.correct / s.attempts }))
+    .sort((a, b) => a.rate - b.rate || b.attempts - a.attempts)
+}
+
+export const puzzleHistory = (attempts: readonly { at: number; mode: string; ratingAfter: number }[]): DayValue[] =>
+  lastPerDay(attempts.filter((a) => a.mode === 'adaptativo').map((a) => ({ at: a.at, value: Math.round(a.ratingAfter) })))

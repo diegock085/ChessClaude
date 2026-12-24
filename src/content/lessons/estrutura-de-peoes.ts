@@ -1,0 +1,130 @@
+import type { Lesson } from '@/core/lesson/types'
+
+const PANOV = 'e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 Nf3 Be7 cxd5'
+
+export const estruturaDePeoes: Lesson = {
+  id: 'estrutura-de-peoes',
+  area: 'meio-jogo',
+  title: 'Estrutura de peões',
+  summary: 'Peões isolados, dobrados e em cadeia, e o que cada um pede que você faça.',
+  minutes: 14,
+  range: [900, 1600],
+  steps: [
+    {
+      kind: 'explain',
+      title: 'Peões não voltam',
+      side: 'white',
+      setup: 'e4 e6 d4 d5',
+      line: 'e5',
+      arrows: ['d4e5'],
+      text: [
+        'As peças mudam de ideia; os peões, não. Por isso, o desenho deles mostra onde jogar.',
+        'Aqui os peões brancos formam uma cadeia: d4 sustenta e5. Ela aponta para a ala do rei, onde as brancas têm mais espaço e tendem a atacar.',
+        'Quem enfrenta uma cadeia bate na base, não na ponta. A base aqui é d4.',
+      ],
+      claim: { cp: [0, 80] },
+    },
+    {
+      kind: 'play',
+      title: 'Ataque a base da cadeia',
+      side: 'black',
+      setup: 'e4 e6 d4 d5 e5',
+      text: ['De pretas, escolha o avanço certo.'],
+      moves: [
+        {
+          san: 'c5',
+          goal: 'Bata em d4 com um peão.',
+          note: 'Se o peão de d4 cair, o de e5 fica sem apoio.',
+          accept: { Ne7: 'É jogável, mas adia a pergunta principal: quem ataca d4?' },
+        },
+        { san: 'c3' },
+        {
+          san: 'Nc6',
+          goal: 'Some mais um atacante contra d4.',
+          accept: { Qb6: 'Também aumenta a pressão em d4. O cavalo costuma vir antes.', Bd7: 'É jogável. Primeiro some atacantes contra d4.' },
+        },
+        { san: 'Nf3' },
+        {
+          san: 'Qb6',
+          goal: 'Mais um. A dama também olha para b2.',
+          note: 'Peão, cavalo e dama contra d4. As brancas ficam ocupadas em defender.',
+          accept: { Bd7: 'Também é bom, e guarda a dama para depois.' },
+        },
+      ],
+      claim: { cp: [-10, 90] },
+    },
+    {
+      kind: 'explain',
+      title: 'O peão isolado',
+      side: 'white',
+      setup: PANOV,
+      line: 'Nxd5',
+      marks: ['d4', 'd5'],
+      text: [
+        'O peão de d4 está isolado: não há peões brancos nas colunas c e e para defendê-lo.',
+        'Ele tem dois lados. Dá espaço e casas ativas, como e5, para quem o possui. Em compensação, a casa da frente, d5, é um ponto de apoio perfeito para o adversário.',
+        'Com o isolado, mantenha as peças e ataque. Contra ele, bloqueie a casa da frente e troque peças: no final, o peão vira só fraqueza.',
+      ],
+      claim: { cp: [-10, 70] },
+    },
+    {
+      kind: 'play',
+      title: 'Bloqueie o isolado',
+      side: 'black',
+      setup: PANOV,
+      text: ['As brancas capturaram em d5. Recapture de modo que o peão de d4 fique isolado e bloqueado.'],
+      moves: [
+        {
+          san: 'Nxd5',
+          goal: 'Ponha uma peça na casa da frente do isolado.',
+          note: 'O peão não anda, e o seu cavalo está bem apoiado.',
+          accept: { exd5: 'É sólido, mas você também fica com um peão isolado, e a fraqueza deixa de ser só das brancas.' },
+        },
+      ],
+      claim: { cp: [-10, 70] },
+    },
+    {
+      kind: 'play',
+      title: 'Capture em direção ao centro',
+      side: 'black',
+      setup: 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6',
+      text: [
+        'Peões dobrados são dois na mesma coluna: um atrapalha o outro. Nem sempre são ruins, se a troca trouxer algo em volta.',
+        'As brancas capturaram em c6, e você terá peões dobrados de qualquer jeito.',
+      ],
+      moves: [
+        {
+          san: 'bxc6',
+          goal: 'Escolha a recaptura que reforça o centro.',
+          note: 'O peão agora controla d5, e a coluna b fica aberta para a torre.',
+          accept: { dxc6: 'É jogável, mas permite {Qxd8+}, e o seu rei perde o roque.' },
+          mistakes: { Nxe4: 'As brancas respondem {Nxd8}, e a dama se foi.' },
+        },
+      ],
+      claim: { cp: [0, 80] },
+    },
+    { kind: 'puzzles', title: 'Problemas: finais de peão', text: ['É nos finais que a estrutura cobra a conta. Três problemas do seu nível.'], theme: 'pawnEndgame', count: 3 },
+    {
+      kind: 'engine',
+      title: 'Jogue com o peão isolado',
+      side: 'white',
+      setup: `${PANOV} Nxd5`,
+      goal: 'play',
+      level: 'nivel',
+      movesGoal: 12,
+      text: ['Você tem o isolado. Desenvolva rápido, use a casa e5 e evite trocas sem motivo.'],
+      claim: { cp: [-10, 70] },
+    },
+    {
+      kind: 'engine',
+      title: 'Jogue contra o peão isolado',
+      side: 'black',
+      setup: `${PANOV} Nxd5`,
+      goal: 'play',
+      level: 'nivel',
+      movesGoal: 12,
+      text: ['Agora o contrário. Mantenha uma peça em d5, complete o desenvolvimento e troque peças quando puder.'],
+      claim: { cp: [-10, 70] },
+    },
+  ],
+}

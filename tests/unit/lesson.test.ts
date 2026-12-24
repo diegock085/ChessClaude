@@ -3,7 +3,7 @@ import { parseMarkup } from '@/core/lesson/markup'
 import { playLessonMove, startPlay } from '@/core/lesson/player'
 import { finalPosition } from '@/core/lesson/position'
 import { judge, outcome } from '@/core/lesson/practice'
-import { recommend } from '@/core/lesson/recommend'
+import { lessonOfTheDay, recommend, weakTheme } from '@/core/lesson/recommend'
 import type { Lesson, PlayStep } from '@/core/lesson/types'
 
 const step: PlayStep = {
@@ -109,6 +109,18 @@ describe('recommend', () => {
   it('começa por meio-jogo e finais dentro da faixa', () => {
     expect(recommend(all, none, 1045)?.id).toBe('mj')
     expect(recommend(all, new Map([['mj', { completed: true }]]), 1045)?.id).toBe('fi')
+  })
+  it('tema fraco sobe a aula que o treina, sem sair da faixa', () => {
+    const lessons = [{ ...all[0]!, themes: ['fork'] }, all[1]!, { ...all[3]!, themes: ['pin'] }]
+    expect(recommend(lessons, none, 1045, new Map([['fork', 0.6]]))?.id).toBe('ab')
+    expect(recommend(lessons, none, 1045, new Map([['pin', 1]]))?.id).toBe('mj')
+    expect(weakTheme({ themes: ['fork', 'pin'] }, new Map([['fork', 0.2], ['pin', 0.5]]))).toBe('pin')
+    expect(weakTheme({ themes: ['fork'] }, new Map())).toBeNull()
+  })
+  it('com tudo feito, o treino do dia revê a aula mais antiga', () => {
+    const done = new Map(all.map((l, i) => [l.id, { completed: true, updatedAt: 10 - i }]))
+    expect(lessonOfTheDay(all, done, 1045, new Map())?.id).toBe('av')
+    expect(lessonOfTheDay(all, new Map(), 1045, new Map())?.id).toBe('mj')
   })
   it('retoma a aula começada', () => {
     expect(recommend(all, new Map([['ab', { completed: false }]]), 1045)?.id).toBe('ab')

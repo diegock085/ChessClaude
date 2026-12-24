@@ -8,6 +8,7 @@ const LINKS = [
   { href: '/', label: 'Início' },
   { href: '/aulas', label: 'Aulas' },
   { href: '/problemas', label: 'Problemas' },
+  { href: '/progresso', label: 'Progresso' },
   { href: '/ajustes', label: 'Ajustes' },
 ]
 
@@ -24,13 +25,13 @@ export function Navigation() {
       >
         <ul className="flex md:gap-2">
           {LINKS.map(({ href, label }) => {
-            const current = href === '/' ? path === '/' : path.startsWith(href)
+            const current = href === '/' ? path === '/' || path === '/treino' : path.startsWith(href)
             return (
               <li key={href} className="flex-1">
                 <Link
                   href={href}
                   aria-current={current ? 'page' : undefined}
-                  className="flex min-h-16 items-center justify-center px-4 text-osso-fosco hover:text-osso aria-[current=page]:font-bold aria-[current=page]:text-buxo md:min-h-11"
+                  className="flex min-h-16 items-center justify-center px-1 text-base text-osso-fosco hover:text-osso aria-[current=page]:font-bold aria-[current=page]:text-buxo md:min-h-11 md:px-4 md:text-lg"
                 >
                   {label}
                 </Link>

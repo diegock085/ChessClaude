@@ -79,3 +79,75 @@ describe('rating rapid', () => {
     expect(peak).toBe(1)
   })
 })
+
+describe('partidas', () => {
+  const API = 'https://api.chess.com/pub/player/a/games'
+  const raw = (over: Record<string, unknown> = {}) => ({
+    end_time: 1000, time_class: 'rapid', rules: 'chess', eco: 'https://www.chess.com/openings/Italian-Game-4.d3',
+    white: { username: 'A', rating: 1000, result: 'win' }, black: { username: 'b', rating: 990, result: 'resigned' }, ...over,
+  })
+  function setupGames(routes: Record<string, () => Response>, start = Date.UTC(2026, 1, 15)) {
+    const map = new Map<string, { value: unknown; fetchedAt: number }>()
+    const clock = { now: start }
+    const fetch = vi.fn(async (url: string) => (routes[url] ?? (() => res(500)))())
+    const client = createChessComClient({
+      fetch, cache: { get: async (k) => map.get(k), set: async (k, v) => void map.set(k, v) }, sleep: async () => {}, now: () => clock.now,
+    })
+    return { client, fetch, clock, routes }
+  }
+  const twoMonths = () => ({
+    [`${API}/archives`]: () => res(200, { archives: [`${API}/2026/01`, `${API}/2026/02`] }),
+    [`${API}/2026/01`]: () => res(200, { games: [
+      raw(), raw({ time_class: 'bullet' }), raw({ time_class: 'daily' }), raw({ rules: 'chess960' }), raw({ end_time: 'x' }), null,
+      raw({ time_class: 'blitz', eco: undefined, white: { username: 'b', rating: 1, result: 'stalemate' }, black: { username: 'A', rating: 800, result: 'stalemate' } }),
+    ] }),
+    [`${API}/2026/02`]: () => res(200, { games: [raw({ end_time: 2000, white: { username: 'a', rating: 990, result: 'timeout' } })] }),
+  })
+
+  it('normaliza rapid e blitz, e ignora bullet, variantes e registros estragados', async () => {
+    const r = await setupGames(twoMonths()).client.games('A')
+    expect(r).toEqual({ error: null, games: [
+      { at: 1_000_000, timeClass: 'rapid', color: 'white', rating: 1000, result: 'win', opening: 'Italian-Game-4.d3' },
+      { at: 1_000_000, timeClass: 'blitz', color: 'black', rating: 800, result: 'draw', opening: null },
+      { at: 2_000_000, timeClass: 'rapid', color: 'white', rating: 990, result: 'loss', opening: 'Italian-Game-4.d3' },
+    ] })
+  })
+  it('mês encerrado não é baixado de novo; o atual vence em uma hora', async () => {
+    const { client, fetch, clock } = setupGames(twoMonths())
+    await client.games('a')
+    expect(fetch).toHaveBeenCalledTimes(3)
+    await client.games('a')
+    expect(fetch).toHaveBeenCalledTimes(3)
+    clock.now += 3_700_000
+    await client.games('a')
+    expect(fetch.mock.calls.slice(3).map(([u]) => u)).toEqual([`${API}/archives`, `${API}/2026/02`])
+  })
+  it('mês baixado antes de acabar é completado depois da virada', async () => {
+    const { client, fetch, clock } = setupGames(twoMonths(), Date.UTC(2026, 1, 28, 23, 50))
+    await client.games('a')
+    clock.now = Date.UTC(2026, 2, 10)
+    await client.games('a')
+    expect(fetch.mock.calls.filter(([u]) => u.endsWith('/2026/02'))).toHaveLength(2)
+  })
+  it('falha no meio devolve o que já existe, com o motivo', async () => {
+    const { client, routes } = setupGames(twoMonths())
+    routes[`${API}/2026/02`] = () => res(500)
+    const r = await client.games('a')
+    expect(r.error).toBe('servidor')
+    expect(r.games).toHaveLength(2)
+  })
+  it('sem rede, usa tudo o que foi salvo', async () => {
+    const { client, routes, clock } = setupGames(twoMonths())
+    await client.games('a')
+    clock.now += 3_700_000
+    for (const k of Object.keys(routes)) routes[k] = () => { throw new TypeError('x') }
+    expect(await client.games('a')).toMatchObject({ error: 'rede', games: { length: 3 } })
+  })
+  it('só segue endereços da própria API', async () => {
+    const { client, fetch, routes } = setupGames({})
+    routes[`${API}/archives`] = () => res(200, { archives: ['https://evil.example/2026/01', 7] })
+    expect(await client.games('a')).toEqual({ games: [], error: null })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect((await client.games('../x')).error).toBe('usuario')
+  })
+})

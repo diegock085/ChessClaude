@@ -1,0 +1,95 @@
+import type { Lesson } from '@/core/lesson/types'
+
+const KID = 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5'
+const CLOSED = `${KID} O-O Nc6 d5 Ne7`
+
+export const indiaDoRei: Lesson = {
+  id: 'india-do-rei',
+  area: 'aberturas',
+  title: 'Índia do Rei',
+  summary: 'Ceder o centro no começo para atacá-lo depois, e uma corrida entre as alas.',
+  minutes: 16,
+  range: [1100, 1900],
+  steps: [
+    {
+      kind: 'explain',
+      title: 'Deixe construir, depois derrube',
+      side: 'black',
+      line: KID,
+      text: [
+        'As pretas deixam as brancas ocuparem o centro com três peões. Enquanto isso, rocam e põem o bispo na grande diagonal.',
+        'Com {e5}, vem a cobrança. Se as brancas fecharem o centro, as pretas atacam na ala do rei.',
+        'É uma defesa ambiciosa. As brancas têm mais espaço, e um erro de ritmo custa caro.',
+      ],
+      claim: { cp: [0, 110] },
+    },
+    {
+      kind: 'play',
+      title: 'Monte a Índia do Rei',
+      side: 'black',
+      setup: 'd4',
+      text: ['A ordem quase não muda: cavalo, bispo, roque, e5.'],
+      moves: [
+        { san: 'Nf6', goal: 'Controle e4 com uma peça.', accept: { d5: 'É a sua resposta de sempre. Aqui, experimente outra ideia.' } },
+        { san: 'c4' },
+        { san: 'g6', goal: 'Prepare o bispo na grande diagonal.', accept: { e6: 'Também é excelente, e leva a outras defesas.' } },
+        { san: 'Nc3' },
+        { san: 'Bg7', goal: 'Coloque o bispo.', accept: { d5: 'É a Defesa Grünfeld, também boa. Aqui, siga com a Índia do Rei.' } },
+        { san: 'e4' },
+        { san: 'd6', goal: 'Impeça o avanço e5.', accept: { 'O-O': 'Também é possível, mas o peão evita surpresas em e5.' } },
+        { san: 'Nf3' },
+        { san: 'O-O', goal: 'Proteja o rei.' },
+        { san: 'Be2' },
+        { san: 'e5', goal: 'Hora de bater no centro.', note: 'O bispo de g7 e o peão trabalham juntos contra d4.', accept: { c5: 'Também bate no centro, pelo outro lado.', Nbd7: 'Prepara o avanço. Dá para fazê-lo já.' } },
+      ],
+      claim: { cp: [0, 110] },
+    },
+    {
+      kind: 'play',
+      title: 'As brancas podem ganhar e5?',
+      side: 'black',
+      setup: `${KID} dxe5 dxe5 Qxd8 Rxd8 Nxe5`,
+      text: ['As brancas trocaram damas e pegaram o peão. Recupere-o.'],
+      moves: [
+        { san: 'Nxe4', goal: 'Descubra o ataque do bispo de g7.', note: 'O cavalo de e5 está atacado, e o de c3 também.', accept: { Re8: 'Também recupera o peão, com mais calma.' } },
+        { san: 'Nxe4' },
+        { san: 'Bxe5', goal: 'Leve o cavalo.', note: 'Material igual, e a sua grande diagonal está aberta.' },
+      ],
+      claim: { cp: [-80, 60] },
+    },
+    {
+      kind: 'explain',
+      title: 'A corrida',
+      side: 'black',
+      setup: CLOSED,
+      line: 'Ne1 Nd7 Be3 f5 f3 f4 Bf2 g5',
+      text: [
+        'Com o centro fechado por {d5}, cada lado ataca onde tem mais espaço.',
+        'As pretas tiram o cavalo de f6 para liberar o peão f, e avançam f5, f4 e g5. As brancas preparam c5 para abrir a coluna c.',
+        'O computador prefere as brancas. Na prática, o ataque preto mira o rei, e isso torna a defesa difícil.',
+      ],
+      claim: { cp: [0, 250] },
+    },
+    {
+      kind: 'play',
+      title: 'De brancas: chegue primeiro',
+      side: 'white',
+      setup: CLOSED,
+      text: ['Prepare c5, sem esquecer do seu rei.'],
+      moves: [
+        { san: 'Ne1', goal: 'Reposicione o cavalo para apoiar c5 e liberar f3.', accept: { Nd2: 'Também é bom, com a mesma ideia.', b4: 'É a versão mais direta, também boa.', Re1: 'É um lance útil. Siga com a manobra do cavalo.' } },
+        { san: 'Nd7' },
+        { san: 'Nd3', goal: 'Apoie c5.', accept: { Be3: 'Também é bom, apoiando c5 com o bispo.', f3: 'Também é bom, firmando e4 antes.' } },
+        { san: 'f5' },
+        { san: 'Bd2', goal: 'Complete o desenvolvimento e prepare a torre em c1.', accept: { f3: 'Também é bom, firmando e4 antes.', Be3: 'Também é bom, em outra casa.' } },
+        { san: 'Nf6' },
+        { san: 'f3', goal: 'Defenda e4 com firmeza.' },
+        { san: 'f4' },
+        { san: 'c5', goal: 'Comece o seu ataque.', note: 'Troque em d6 e use a coluna c para entrar.' },
+      ],
+      claim: { cp: [0, 250] },
+    },
+    { kind: 'engine', title: 'Treino de pretas', side: 'black', setup: 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3', goal: 'play', level: 'nivel', movesGoal: 11, text: ['Onze lances. Roque, bata com e5 e, se o centro fechar, avance f5.'], claim: { cp: [0, 110] } },
+    { kind: 'engine', title: 'Treino de brancas', side: 'white', setup: `${KID} O-O Nc6 d5 Ne7`, goal: 'play', level: 'nivel', movesGoal: 11, text: ['Onze lances. Prepare c5 e cuide do rei.'], claim: { cp: [0, 130] } },
+  ],
+}

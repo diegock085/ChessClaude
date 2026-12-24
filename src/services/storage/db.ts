@@ -1,4 +1,5 @@
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
+import type { DailySession } from '@/core/daily/session'
 import type { PuzzleMode } from '@/core/puzzle/types'
 import type { GlickoRating } from '@/core/rating/glicko2'
 import type { ReviewCard } from '@/core/srs/review'
@@ -41,11 +42,12 @@ interface Schema extends DBSchema {
   reviewCards: { key: string; value: ReviewCard }
   chesscomCache: { key: string; value: CacheEntry }
   lessonProgress: { key: string; value: LessonProgress }
+  dailySessions: { key: string; value: DailySession }
   safety: { key: 'main'; value: Backup }
 }
 
 export type AppDb = IDBPDatabase<Schema>
-const DB_VERSION = 2
+const DB_VERSION = 3
 
 export function openAppDb(name = 'treino-xadrez'): Promise<AppDb> {
   return openDB<Schema>(name, DB_VERSION, {
@@ -59,6 +61,7 @@ export function openAppDb(name = 'treino-xadrez'): Promise<AppDb> {
         db.createObjectStore('safety')
       }
       if (oldVersion < 2) db.createObjectStore('lessonProgress', { keyPath: 'id' })
+      if (oldVersion < 3) db.createObjectStore('dailySessions', { keyPath: 'day' })
     },
     // Uma aba antiga cede o banco para que a versão nova do site possa atualizá-lo.
     blocking(_current, _blocked, event) {
