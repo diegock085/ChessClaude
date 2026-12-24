@@ -6,6 +6,7 @@ const API = 'https://api.chess.com/pub/player/danheuris'
 async function setup(page: Page) {
   const headers = { 'access-control-allow-origin': '*' }
   const game = (day: number, rating: number, extra = {}) => ({
+    uuid: `g${day}`, url: 'https://www.chess.com/game/live/1', pgn: '1. e4 e5 1-0',
     end_time: Date.UTC(2026, 11, day, 15) / 1000, time_class: 'rapid', rules: 'chess',
     eco: 'https://www.chess.com/openings/Italian-Game-4.d3',
     white: { username: 'danheuris', rating, result: 'win' }, black: { username: 'x', rating: 1000, result: 'resigned' }, ...extra,

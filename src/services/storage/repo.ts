@@ -59,6 +59,19 @@ export async function updateSession(
 export const listTimedRuns = (db: AppDb): Promise<TimedRun[]> => db.getAll('timedRuns')
 export const saveTimedRun = async (db: AppDb, run: TimedRun): Promise<void> => void (await db.add('timedRuns', run))
 
+export const listOwnPuzzles = (db: AppDb): Promise<Puzzle[]> => db.getAll('ownPuzzles')
+export const listAnalysedGames = (db: AppDb): Promise<string[]> => db.getAllKeys('analysedGames')
+
+/** Problemas e marca de "já analisada" vão juntos: uma partida nunca fica pela metade. */
+export async function saveAnalysedGame(db: AppDb, id: string, puzzles: readonly Puzzle[], now: Date): Promise<void> {
+  const tx = db.transaction(['ownPuzzles', 'analysedGames'], 'readwrite')
+  await Promise.all([
+    ...puzzles.map((p) => tx.objectStore('ownPuzzles').put(p)),
+    tx.objectStore('analysedGames').put({ id, at: now.getTime() }),
+    tx.done,
+  ])
+}
+
 export interface AttemptInput {
   puzzle: Puzzle
   mode: AttemptMode
@@ -76,6 +89,8 @@ async function nextCard(db: AppDb, input: AttemptInput): Promise<ReviewCard | nu
     // Reencontrar por acaso um problema já agendado só importa se houve erro.
     return mode === 'revisao' || !clean ? reviewCard(existing, gradeFor(input), now) : null
   }
+  // Erro de partida real volta sempre: acertar agora só aumenta o prazo.
+  if (puzzle.game) return newReviewCard(puzzle, 'partida', now, gradeFor(input))
   return clean ? null : newReviewCard(puzzle, 'lichess', now)
 }
 

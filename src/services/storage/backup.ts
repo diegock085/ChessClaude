@@ -2,9 +2,9 @@ import { z } from 'zod'
 import { playMove, solutionMove, startPuzzle } from '@/core/puzzle/session'
 import type { Puzzle } from '@/core/puzzle/types'
 import type { AppDb } from './db'
-import { getPuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, listSessions, listTimedRuns } from './repo'
+import { getPuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, listAnalysedGames, listOwnPuzzles, listSessions, listTimedRuns } from './repo'
 
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 const APP_ID = 'treino-xadrez'
 export const MAX_BACKUP_SIZE = 50_000_000
 
@@ -28,6 +28,8 @@ function isPlayable(puzzle: Puzzle): boolean {
 const puzzleSchema = z
   .object({
     id: text, fen: text, moves: z.array(z.string().max(5)).min(2).max(60), rating: num, rd: num, themes: z.array(text),
+    // Vira link na tela, então só vale endereço do chess.com.
+    game: z.object({ url: text.startsWith('https://www.chess.com/game/'), played: text, at: num }).optional(),
   })
   .refine(isPlayable)
 
@@ -43,7 +45,7 @@ const cardSchema = z.object({
 })
 
 const attemptSchema = z.object({
-  puzzleId: text, at: num, mode: z.enum(['adaptativo', 'tema', 'revisao', 'relogio']), correct: z.boolean(), hint: z.boolean(),
+  puzzleId: text, at: num, mode: z.enum(['adaptativo', 'tema', 'revisao', 'partida', 'relogio']), correct: z.boolean(), hint: z.boolean(),
   seconds: num, themes: z.array(text), puzzleRating: num, ratingBefore: num, ratingAfter: num,
 })
 
@@ -62,8 +64,8 @@ const timedRunSchema = z.object({
 
 const backupSchema = z.object({
   app: z.literal(APP_ID),
-  // Aulas chegaram na versão 2, o treino do dia na 3 e o relógio na 4: o campo ausente vira lista vazia.
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(SCHEMA_VERSION)]),
+  // Aulas chegaram na versão 2, o treino do dia na 3, o relógio na 4 e as próprias partidas na 5: o campo ausente vira lista vazia.
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(SCHEMA_VERSION)]),
   exportedAt: num,
   data: z.object({
     settings: z.object({
@@ -83,6 +85,8 @@ const backupSchema = z.object({
       .default([]),
     dailySessions: z.array(sessionSchema).default([]),
     timedRuns: z.array(timedRunSchema).default([]),
+    ownPuzzles: z.array(puzzleSchema).default([]),
+    analysedGames: z.array(text).default([]),
   }),
 })
 
@@ -91,15 +95,15 @@ export type Backup = z.infer<typeof backupSchema>
 export class BackupError extends Error {}
 
 export async function createBackup(db: AppDb, now: Date): Promise<Backup> {
-  const [settings, rating, attempts, reviewCards, lessonProgress, dailySessions, timedRuns] = await Promise.all([
+  const [settings, rating, attempts, reviewCards, lessonProgress, dailySessions, timedRuns, ownPuzzles, analysedGames] = await Promise.all([
     getSettings(db), getPuzzleRating(db), listAttempts(db), listCards(db), listLessonProgress(db),
-    listSessions(db), listTimedRuns(db),
+    listSessions(db), listTimedRuns(db), listOwnPuzzles(db), listAnalysedGames(db),
   ])
   return {
     app: APP_ID,
     schemaVersion: SCHEMA_VERSION,
     exportedAt: now.getTime(),
-    data: { settings, puzzleRating: rating ?? null, attempts, reviewCards, lessonProgress, dailySessions, timedRuns },
+    data: { settings, puzzleRating: rating ?? null, attempts, reviewCards, lessonProgress, dailySessions, timedRuns, ownPuzzles, analysedGames },
   }
 }
 
@@ -126,14 +130,16 @@ export function parseBackup(content: string): Backup {
   return parsed.data
 }
 
-async function replaceAll(db: AppDb, { data }: Backup, safety: Backup | null): Promise<void> {
-  const tx = db.transaction(['settings', 'puzzleRating', 'attempts', 'reviewCards', 'lessonProgress', 'dailySessions', 'timedRuns', 'safety'], 'readwrite')
+async function replaceAll(db: AppDb, { data, exportedAt }: Backup, safety: Backup | null): Promise<void> {
+  const tx = db.transaction(['settings', 'puzzleRating', 'attempts', 'reviewCards', 'lessonProgress', 'dailySessions', 'timedRuns', 'ownPuzzles', 'analysedGames', 'safety'], 'readwrite')
   const attempts = tx.objectStore('attempts')
   const cards = tx.objectStore('reviewCards')
   const rating = tx.objectStore('puzzleRating')
   const lessons = tx.objectStore('lessonProgress')
   const sessions = tx.objectStore('dailySessions')
   const runs = tx.objectStore('timedRuns')
+  const own = tx.objectStore('ownPuzzles')
+  const analysed = tx.objectStore('analysedGames')
   await Promise.all([
     tx.objectStore('settings').put(data.settings, 'main'),
     rating.clear(),
@@ -149,6 +155,10 @@ async function replaceAll(db: AppDb, { data }: Backup, safety: Backup | null): P
     ...(data.dailySessions ?? []).map((s) => sessions.put(s)),
     runs.clear(),
     ...(data.timedRuns ?? []).map((r) => runs.add(r)),
+    own.clear(),
+    ...(data.ownPuzzles ?? []).map((p) => own.put(p)),
+    analysed.clear(),
+    ...(data.analysedGames ?? []).map((id) => analysed.put({ id, at: exportedAt })),
     safety ? tx.objectStore('safety').put(safety, 'main') : tx.objectStore('safety').clear(),
     tx.done,
   ])

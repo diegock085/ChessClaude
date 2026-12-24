@@ -83,6 +83,8 @@ describe('rating rapid', () => {
 describe('partidas', () => {
   const API = 'https://api.chess.com/pub/player/a/games'
   const raw = (over: Record<string, unknown> = {}) => ({
+    uuid: 'u1', url: 'https://www.chess.com/game/live/1',
+    pgn: '[Event "x"]\n[Site "y"]\n\n1. e4 {[%clk 0:09:58]} 1... e5 {[%clk 0:09:57.9]} 2. Nf3 1-0',
     end_time: 1000, time_class: 'rapid', rules: 'chess', eco: 'https://www.chess.com/openings/Italian-Game-4.d3',
     white: { username: 'A', rating: 1000, result: 'win' }, black: { username: 'b', rating: 990, result: 'resigned' }, ...over,
   })
@@ -98,18 +100,19 @@ describe('partidas', () => {
   const twoMonths = () => ({
     [`${API}/archives`]: () => res(200, { archives: [`${API}/2026/01`, `${API}/2026/02`] }),
     [`${API}/2026/01`]: () => res(200, { games: [
-      raw(), raw({ time_class: 'bullet' }), raw({ time_class: 'daily' }), raw({ rules: 'chess960' }), raw({ end_time: 'x' }), null,
+      raw(), raw({ time_class: 'bullet' }), raw({ time_class: 'daily' }), raw({ rules: 'chess960' }), raw({ end_time: 'x' }), raw({ url: 'javascript:alert(1)' }), raw({ uuid: 7 }), null,
       raw({ time_class: 'blitz', eco: undefined, white: { username: 'b', rating: 1, result: 'stalemate' }, black: { username: 'A', rating: 800, result: 'stalemate' } }),
     ] }),
     [`${API}/2026/02`]: () => res(200, { games: [raw({ end_time: 2000, white: { username: 'a', rating: 990, result: 'timeout' } })] }),
   })
 
   it('normaliza rapid e blitz, e ignora bullet, variantes e registros estragados', async () => {
+    const same = { id: 'u1', url: 'https://www.chess.com/game/live/1', moves: 'e4 e5 Nf3' }
     const r = await setupGames(twoMonths()).client.games('A')
     expect(r).toEqual({ error: null, games: [
-      { at: 1_000_000, timeClass: 'rapid', color: 'white', rating: 1000, result: 'win', opening: 'Italian-Game-4.d3' },
-      { at: 1_000_000, timeClass: 'blitz', color: 'black', rating: 800, result: 'draw', opening: null },
-      { at: 2_000_000, timeClass: 'rapid', color: 'white', rating: 990, result: 'loss', opening: 'Italian-Game-4.d3' },
+      { ...same, at: 1_000_000, timeClass: 'rapid', color: 'white', rating: 1000, result: 'win', opening: 'Italian-Game-4.d3' },
+      { ...same, at: 1_000_000, timeClass: 'blitz', color: 'black', rating: 800, result: 'draw', opening: null },
+      { ...same, at: 2_000_000, timeClass: 'rapid', color: 'white', rating: 990, result: 'loss', opening: 'Italian-Game-4.d3' },
     ] })
   })
   it('mês encerrado não é baixado de novo; o atual vence em uma hora', async () => {

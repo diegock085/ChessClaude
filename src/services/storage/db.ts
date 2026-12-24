@@ -1,6 +1,6 @@
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
 import type { DailySession } from '@/core/daily/session'
-import type { AttemptMode } from '@/core/puzzle/types'
+import type { AttemptMode, Puzzle } from '@/core/puzzle/types'
 import type { GlickoRating } from '@/core/rating/glicko2'
 import type { ReviewCard } from '@/core/srs/review'
 import type { TimedRun } from '@/core/timed/run'
@@ -45,11 +45,14 @@ interface Schema extends DBSchema {
   lessonProgress: { key: string; value: LessonProgress }
   dailySessions: { key: string; value: DailySession }
   timedRuns: { key: number; value: TimedRun }
+  /** Problemas tirados das partidas do jogador. */
+  ownPuzzles: { key: string; value: Puzzle }
+  analysedGames: { key: string; value: { id: string; at: number } }
   safety: { key: 'main'; value: Backup }
 }
 
 export type AppDb = IDBPDatabase<Schema>
-const DB_VERSION = 4
+const DB_VERSION = 5
 
 export function openAppDb(name = 'treino-xadrez'): Promise<AppDb> {
   return openDB<Schema>(name, DB_VERSION, {
@@ -65,6 +68,10 @@ export function openAppDb(name = 'treino-xadrez'): Promise<AppDb> {
       if (oldVersion < 2) db.createObjectStore('lessonProgress', { keyPath: 'id' })
       if (oldVersion < 3) db.createObjectStore('dailySessions', { keyPath: 'day' })
       if (oldVersion < 4) db.createObjectStore('timedRuns', { autoIncrement: true })
+      if (oldVersion < 5) {
+        db.createObjectStore('ownPuzzles', { keyPath: 'id' })
+        db.createObjectStore('analysedGames', { keyPath: 'id' })
+      }
     },
     // Uma aba antiga cede o banco para que a versão nova do site possa atualizá-lo.
     blocking(_current, _blocked, event) {

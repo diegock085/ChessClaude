@@ -5,6 +5,10 @@ export type TimeClass = 'rapid' | 'blitz'
 export type Color = 'white' | 'black'
 
 export interface Game {
+  id: string
+  url: string
+  /** Lances em SAN, separados por espaço. */
+  moves: string
   at: number
   timeClass: TimeClass
   color: Color

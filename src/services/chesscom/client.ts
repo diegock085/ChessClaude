@@ -60,18 +60,31 @@ const DRAWS = new Set(['agreed', 'repetition', 'stalemate', 'insufficient', '50m
 
 interface RawPlayer { username?: unknown; rating?: unknown; result?: unknown }
 
+const GAME_URL = 'https://www.chess.com/game/'
+
+/** Deixa só os lances do PGN: saem cabeçalhos, relógios, números e resultado. */
+function readMoves(pgn: string): string {
+  return pgn.replace(/^\[.*\]$/gm, '').replace(/\{[^}]*\}/g, '').replace(/\d+\.+/g, ' ').replace(/(1-0|0-1|1\/2-1\/2|\*)\s*$/, '')
+    .split(/\s+/).filter(Boolean).join(' ')
+}
+
 /** Converte uma partida da API. Bullet, variantes e registros incompletos ficam de fora. */
 function readGame(raw: unknown, user: string): Game | null {
-  const g = (raw ?? {}) as { end_time?: unknown; time_class?: unknown; rules?: unknown; eco?: unknown; white?: RawPlayer; black?: RawPlayer }
+  const g = (raw ?? {}) as {
+    uuid?: unknown; url?: unknown; pgn?: unknown; end_time?: unknown; time_class?: unknown
+    rules?: unknown; eco?: unknown; white?: RawPlayer; black?: RawPlayer
+  }
   const { time_class: timeClass, end_time: end, eco } = g
   if ((timeClass !== 'rapid' && timeClass !== 'blitz') || g.rules !== 'chess' || typeof end !== 'number') return null
+  const { uuid: id, url, pgn } = g
+  if (typeof id !== 'string' || typeof url !== 'string' || !url.startsWith(GAME_URL)) return null
   const isUser = (p?: RawPlayer) => typeof p?.username === 'string' && p.username.toLowerCase() === user
   const color: Color = isUser(g.white) ? 'white' : 'black'
   const me = g[color]
   if (!isUser(me) || typeof me?.rating !== 'number' || typeof me.result !== 'string') return null
   const result = me.result === 'win' ? 'win' : DRAWS.has(me.result) ? 'draw' : 'loss'
   const opening = typeof eco === 'string' ? (eco.split('/openings/')[1]?.slice(0, 200) || null) : null
-  return { at: end * 1000, timeClass, color, rating: me.rating, result, opening }
+  return { id, url, moves: typeof pgn === 'string' ? readMoves(pgn) : '', at: end * 1000, timeClass, color, rating: me.rating, result, opening }
 }
 
 function readGames(body: unknown, user: string): Game[] {
@@ -175,7 +188,7 @@ export function createChessComClient({ fetch, cache, sleep, now }: Deps) {
       // Depois de uma falha, segue só com o que já foi salvo, sem insistir na API.
       const failed = error !== null
       const isFresh = (at: number) => failed || monthClosed(month, at) || recent(at)
-      const key = `partidas/${user}/${month}`
+      const key = `lances/${user}/${month}`
       if (failed && !(await cache.get(key))) continue
       const result = await cached(key, `${base}/${month}`, (body) => readGames(body, user), isFresh)
       all.push(...(result.value ?? []))

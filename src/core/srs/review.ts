@@ -74,10 +74,10 @@ function unpack(card: ReviewCard): FsrsCard {
   } as unknown as FsrsCard
 }
 
-/** Cria o cartão de um problema que acabou de ser errado. */
-export async function newReviewCard(puzzle: Puzzle, source: ReviewSource, now: Date): Promise<ReviewCard> {
+/** Cria o cartão de um problema novo, por padrão um que acabou de ser errado. */
+export async function newReviewCard(puzzle: Puzzle, source: ReviewSource, now: Date, grade: Grade = 'again'): Promise<ReviewCard> {
   const scheduler = await getScheduler()
-  const { card } = scheduler.review({ card: scheduler.newCard({ now }), grade: Rating.Again, now })
+  const { card } = scheduler.review({ card: scheduler.newCard({ now }), grade: GRADES[grade], now })
   return pack(puzzle.id, puzzle, source, card, now)
 }
 

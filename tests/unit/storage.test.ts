@@ -5,7 +5,7 @@ import { type AppDb, openAppDb } from '@/services/storage/db'
 import { createBackup, importBackup, MAX_BACKUP_SIZE, parseBackup, readBackupFile, restoreSafetyCopy } from '@/services/storage/backup'
 import {
   ensurePuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, recordAttempt, resetPuzzleRating,
-  listSessions, saveLessonStep, saveSettings, listTimedRuns, saveTimedRun, updateSession,
+  listSessions, saveLessonStep, saveSettings, listAnalysedGames, listOwnPuzzles, listTimedRuns, saveAnalysedGame, saveTimedRun, updateSession,
 } from '@/services/storage/repo'
 import { addTime, closeBlock, newSession } from '@/core/daily/session'
 import type { Puzzle } from '@/core/puzzle/types'
@@ -253,5 +253,57 @@ describe('contra o relógio', () => {
     const upgraded = await openAppDb(name)
     expect(await listSessions(upgraded)).toHaveLength(1)
     expect(await listTimedRuns(upgraded)).toEqual([])
+  })
+})
+
+describe('problemas das próprias partidas', () => {
+  const own: Puzzle = { ...puzzle, id: 'p-g1-6', game: { url: 'https://www.chess.com/game/live/1', played: 'h3', at: 5 } }
+  it('guarda os problemas e a partida analisada juntos', async () => {
+    await saveAnalysedGame(db, 'g1', [own], now)
+    await saveAnalysedGame(db, 'g2', [], now)
+    expect(await listOwnPuzzles(db)).toEqual([own])
+    expect(await listAnalysedGames(db)).toEqual(['g1', 'g2'])
+  })
+  it('entram na revisão mesmo quando acertados, com prazo maior que o do erro', async () => {
+    await ensurePuzzleRating(db, 1045)
+    const r = await recordAttempt(db, { ...base, puzzle: own, mode: 'partida' })
+    expect(r.after).toBe(r.before)
+    const [good] = await listCards(db)
+    expect(good).toMatchObject({ id: own.id, source: 'partida' })
+    const other = await openAppDb(`outro-${n++}`)
+    await recordAttempt(other, { ...base, puzzle: own, mode: 'partida', correct: false })
+    expect(good!.dueAt).toBeGreaterThan((await listCards(other))[0]!.dueAt)
+  })
+  it('entram no backup; endereço que não é do chess.com é recusado', async () => {
+    await saveAnalysedGame(db, 'g1', [own], now)
+    await recordAttempt(db, { ...base, puzzle: own, mode: 'partida' })
+    const backup = JSON.parse(JSON.stringify(await createBackup(db, now)))
+    const other = await openAppDb(`outro-${n++}`)
+    await importBackup(other, parseBackup(JSON.stringify(backup)))
+    expect(await listOwnPuzzles(other)).toEqual([own])
+    expect(await listAnalysedGames(other)).toEqual(['g1'])
+    backup.data.ownPuzzles[0].game.url = 'javascript:alert(1)'
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(/backup/)
+    delete backup.data.ownPuzzles
+    delete backup.data.analysedGames
+    backup.schemaVersion = 4
+    await importBackup(other, parseBackup(JSON.stringify(backup)))
+    expect(await listOwnPuzzles(other)).toEqual([])
+  })
+  it('atualiza o banco da versão 4 sem perder dados', async () => {
+    const name = `v4-${n++}`
+    const old = await openDB(name, 4, {
+      upgrade(d) {
+        for (const s of ['settings', 'puzzleRating', 'chesscomCache', 'safety']) d.createObjectStore(s)
+        for (const s of ['attempts', 'timedRuns']) d.createObjectStore(s, { autoIncrement: true })
+        for (const s of ['reviewCards', 'lessonProgress']) d.createObjectStore(s, { keyPath: 'id' })
+        d.createObjectStore('dailySessions', { keyPath: 'day' })
+      },
+    })
+    await old.add('timedRuns', { at: 1, minutes: 3, score: 4, mistakes: 3, end: 'erros' })
+    old.close()
+    const upgraded = await openAppDb(name)
+    expect(await listTimedRuns(upgraded)).toHaveLength(1)
+    expect(await listOwnPuzzles(upgraded)).toEqual([])
   })
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { nextOwnPuzzle } from '@/core/mining/queue'
 import type { Puzzle, PuzzleMode } from '@/core/puzzle/types'
 import { useAppData } from '@/state/app-context'
 import { nextPuzzle } from './next-puzzle'
@@ -18,10 +19,15 @@ interface PuzzleSessionProps {
   onEmpty?: () => void
   /** Chamado depois de cada problema. Devolve false para parar por aqui. */
   onSolved?: () => Promise<boolean>
+  /** Intercala erros das partidas do jogador. */
+  mixOwn?: boolean
 }
 
+/** Com a mistura, um a cada três problemas vem das próprias partidas, a começar pelo primeiro. */
+const OWN_EVERY = 3
+
 /** Um problema após o outro, no modo escolhido. */
-export function PuzzleSession({ mode, title, theme, firstId, empty, onEmpty, onSolved }: PuzzleSessionProps) {
+export function PuzzleSession({ mode, title, theme, firstId, empty, onEmpty, onSolved, mixOwn = false }: PuzzleSessionProps) {
   const app = useAppData()
   const latest = useRef({ app, onEmpty })
   const turn = useRef(0)
@@ -35,7 +41,9 @@ export function PuzzleSession({ mode, title, theme, firstId, empty, onEmpty, onS
   const load = useCallback(
     async (id?: string) => {
       try {
-        const puzzle = await nextPuzzle(latest.current.app, { mode, theme, id })
+        const { ownPuzzles, attempts } = latest.current.app
+        const own = mixOwn && turn.current % OWN_EVERY === 0 ? nextOwnPuzzle(ownPuzzles, attempts) : null
+        const puzzle = own ?? (await nextPuzzle(latest.current.app, { mode, theme, id }))
         setView(puzzle ? { kind: 'puzzle', puzzle, turn: ++turn.current } : { kind: 'empty' })
         window.scrollTo({ top: 0 })
         if (!puzzle) latest.current.onEmpty?.()
@@ -44,7 +52,7 @@ export function PuzzleSession({ mode, title, theme, firstId, empty, onEmpty, onS
         setView({ kind: 'error' })
       }
     },
-    [mode, theme],
+    [mode, theme, mixOwn],
   )
 
   useEffect(() => {
@@ -63,8 +71,16 @@ export function PuzzleSession({ mode, title, theme, firstId, empty, onEmpty, onS
   const next = async () => {
     if (!onSolved || (await onSolved())) await load()
   }
-  return <Solver key={view.turn} puzzle={view.puzzle} mode={mode} title={title} onNext={next} />
+  // Um erro de partida misturado aos problemas do nível não pode mexer no rating.
+  const mixed = mode === 'adaptativo' && view.puzzle.game !== undefined
+  return (
+    <Solver
+      key={view.turn} puzzle={view.puzzle} mode={mixed ? 'partida' : mode} title={mixed ? OWN_TITLE : title} onNext={next}
+    />
+  )
 }
+
+export const OWN_TITLE = 'De uma partida sua'
 
 export function PuzzleMessage({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (

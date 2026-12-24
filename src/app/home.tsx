@@ -12,6 +12,7 @@ import type { LessonInfo } from '@/content/lessons/info'
 import { activeSession, type Block, closeBlock, targets } from '@/core/daily/session'
 import { streak } from '@/core/daily/streak'
 import { lessonOfTheDay } from '@/core/lesson/recommend'
+import { untried } from '@/core/mining/queue'
 import { startPuzzle } from '@/core/puzzle/session'
 import type { Puzzle } from '@/core/puzzle/types'
 import { dueCards } from '@/core/srs/review'
@@ -48,7 +49,7 @@ export function Home({ lessons }: { lessons: LessonInfo[] }) {
   const goal = targets(due === 0 && !session.done.revisao ? closeBlock(session, 'revisao', now) : session)
   const plan: { block: Block; text: string }[] = [
     { block: 'revisao', text: due === 0 ? (session.seconds.revisao > 0 ? 'Revisão de erros' : 'Revisão em dia') : due === 1 ? 'Rever 1 erro' : `Rever ${due} erros` },
-    { block: 'problemas', text: 'Problemas do seu nível' },
+    { block: 'problemas', text: untried(app.ownPuzzles, app.attempts).length > 0 ? 'Problemas, com erros das suas partidas' : 'Problemas do seu nível' },
     { block: 'aula', text: lesson ? `Aula: ${lesson.title}` : 'Aula' },
   ]
 

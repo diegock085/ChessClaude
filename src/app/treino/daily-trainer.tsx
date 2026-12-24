@@ -81,6 +81,7 @@ function Training({ day }: { day: string }) {
       <PuzzleSession
         key={block}
         mode={block === 'revisao' ? 'revisao' : 'adaptativo'}
+        mixOwn={block === 'problemas'}
         title={block === 'revisao' ? 'Revisão de erros' : 'Problemas do seu nível'}
         onEmpty={block === 'revisao' ? () => void close('revisao') : undefined}
         onSolved={async () => {

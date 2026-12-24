@@ -16,12 +16,13 @@ export function PuzzleHub() {
   return (
     <div className="px-5 pt-8 md:px-0 md:pt-4">
       <h1 className="text-5xl">Problemas</h1>
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Link className="botao botao-principal" href="/problemas/treino">Resolver no meu nível ({Math.round(rating.rating)})</Link>
         <Link className="botao botao-discreto" href="/problemas/treino?modo=revisao">
           {due === 0 ? 'Revisão em dia' : due === 1 ? 'Revisar 1 erro' : `Revisar ${due} erros`}
         </Link>
         <Link className="botao botao-discreto" href="/problemas/relogio">Contra o relógio</Link>
+        <Link className="botao botao-discreto" href="/problemas/partidas">Minhas partidas</Link>
       </div>
       <p className="mt-3 max-w-prose text-osso-fosco">
         O rating de problemas usa outra escala e não se compara ao do chess.com. Treinos por tema não o alteram.

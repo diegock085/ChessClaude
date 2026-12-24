@@ -6,7 +6,7 @@ import { levelOf, LEVELS } from '@/core/stats/level'
 import { puzzleHistory, weakThemes } from '@/core/stats/themes'
 
 const game = (day: number, rating: number, extra: Partial<Game> = {}): Game =>
-  ({ at: new Date(2026, 0, day, 12).getTime(), timeClass: 'rapid', color: 'white', rating, result: 'win', opening: 'Italian-Game', ...extra })
+  ({ id: 'x', url: '', moves: '', at: new Date(2026, 0, day, 12).getTime(), timeClass: 'rapid', color: 'white', rating, result: 'win', opening: 'Italian-Game', ...extra })
 
 describe('partidas', () => {
   it('evolução: último rating de cada dia, em ordem, só do ritmo pedido', () => {

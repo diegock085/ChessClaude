@@ -28,6 +28,7 @@ const LABEL_NEXT: Record<PuzzleMode, string> = {
   adaptativo: 'Próximo problema',
   tema: 'Próximo problema',
   revisao: 'Continuar a revisão',
+  partida: 'Próximo problema',
 }
 
 export function Solver({ puzzle, mode, title, onNext, nextLabel }: SolverProps) {
@@ -141,9 +142,10 @@ function Summary({ puzzle, mode, change, rd }: {
           {rd > CALIBRATION_RD && <span className="block text-osso-fosco">Ainda calibrando: os saltos diminuem em breve.</span>}
         </p>
       )}
+      {puzzle.game && <p>Na partida, você jogou <strong>{sanToPt(puzzle.game.played)}</strong>.</p>}
       <p>
-        <a className="elo" href={`https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer">
-          Analisar no Lichess
+        <a className="elo" href={puzzle.game?.url ?? `https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer">
+          {puzzle.game ? 'Ver a partida no chess.com' : 'Analisar no Lichess'}
         </a>
       </p>
     </div>

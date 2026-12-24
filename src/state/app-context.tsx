@@ -4,12 +4,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { DailySession } from '@/core/daily/session'
 import type { GlickoRating } from '@/core/rating/glicko2'
 import type { TimedRun } from '@/core/timed/run'
+import type { Puzzle } from '@/core/puzzle/types'
 import type { ReviewCard } from '@/core/srs/review'
 import { createChessComClient, type GamesResult, type RapidResult } from '@/services/chesscom/client'
 import { createPuzzleLoader } from '@/services/puzzles/loader'
 import { type AppDb, type Attempt, type LessonProgress, openAppDb, type Settings } from '@/services/storage/db'
 import {
-  ensurePuzzleRating, getPuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, listSessions,
+  ensurePuzzleRating, getPuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, listAnalysedGames, listOwnPuzzles, listSessions,
   listTimedRuns, resetPuzzleRating, updateSession,
 } from '@/services/storage/repo'
 import { createLatestRead } from './latest-read'
@@ -25,6 +26,10 @@ export interface AppData {
   lessons: LessonProgress[]
   sessions: DailySession[]
   timedRuns: TimedRun[]
+  /** Problemas tirados das partidas do jogador. */
+  ownPuzzles: Puzzle[]
+  /** Ids das partidas que o motor já examinou. */
+  analysedGames: string[]
   rapid: RapidResult
   /** Relê os dados salvos depois de uma gravação. */
   refresh: () => Promise<void>
@@ -62,11 +67,11 @@ function chessComFor(db: AppDb) {
 }
 
 async function readSaved(db: AppDb, rapid: RapidResult): Promise<Snapshot | null> {
-  const [settings, rating, attempts, cards, lessons, sessions, timedRuns] = await Promise.all([
+  const [settings, rating, attempts, cards, lessons, sessions, timedRuns, ownPuzzles, analysedGames] = await Promise.all([
     getSettings(db), getPuzzleRating(db), listAttempts(db), listCards(db), listLessonProgress(db),
-    listSessions(db), listTimedRuns(db),
+    listSessions(db), listTimedRuns(db), listOwnPuzzles(db), listAnalysedGames(db),
   ])
-  return rating ? { db, settings, rating, attempts, cards, lessons, sessions, timedRuns, rapid } : null
+  return rating ? { db, settings, rating, attempts, cards, lessons, sessions, timedRuns, ownPuzzles, analysedGames, rapid } : null
 }
 
 async function fetchRapid({ db, chesscom }: Connection): Promise<RapidResult> {

@@ -7,6 +7,13 @@ export interface Puzzle {
   rating: number
   rd: number
   themes: string[]
+  /** Presente nos problemas tirados das partidas do jogador. */
+  game?: {
+    url: string
+    /** O lance errado, em SAN. */
+    played: string
+    at: number
+  }
 }
 
 export interface BoardMove {
@@ -15,6 +22,6 @@ export interface BoardMove {
   promotion?: string
 }
 
-export type PuzzleMode = 'adaptativo' | 'tema' | 'revisao'
+export type PuzzleMode = 'adaptativo' | 'tema' | 'revisao' | 'partida'
 /** Como a tentativa foi feita, incluindo as rodadas contra o relógio. */
 export type AttemptMode = PuzzleMode | 'relogio'
