@@ -5,9 +5,9 @@ import { type AppDb, openAppDb } from '@/services/storage/db'
 import { createBackup, importBackup, MAX_BACKUP_SIZE, parseBackup, readBackupFile, restoreSafetyCopy } from '@/services/storage/backup'
 import {
   ensurePuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, recordAttempt, resetPuzzleRating,
-  listSessions, saveLessonStep, saveSettings, updateSession,
+  listSessions, saveLessonStep, saveSettings, listTimedRuns, saveTimedRun, updateSession,
 } from '@/services/storage/repo'
-import { addTime, closeBlock } from '@/core/daily/session'
+import { addTime, closeBlock, newSession } from '@/core/daily/session'
 import type { Puzzle } from '@/core/puzzle/types'
 
 const puzzle: Puzzle = {
@@ -211,5 +211,47 @@ describe('treino do dia salvo', () => {
     const upgraded = await openAppDb(name)
     expect(await listLessonProgress(upgraded)).toHaveLength(1)
     expect(await listSessions(upgraded)).toEqual([])
+  })
+})
+
+describe('contra o relógio', () => {
+  const run = { at: now.getTime(), minutes: 3 as const, score: 9, mistakes: 3, end: 'erros' as const }
+  it('erro vai para a revisão; nada mexe no rating', async () => {
+    await ensurePuzzleRating(db, 1045)
+    const wrong = await recordAttempt(db, { ...base, mode: 'relogio', correct: false })
+    expect(wrong.after).toBe(wrong.before)
+    expect(await listCards(db)).toHaveLength(1)
+    // Acertar às pressas não substitui a revisão marcada.
+    const [card] = await listCards(db)
+    await recordAttempt(db, { ...base, mode: 'relogio' })
+    expect(await listCards(db)).toEqual([card])
+  })
+  it('as rodadas entram no backup, e os da versão 3 continuam válidos', async () => {
+    await saveTimedRun(db, run)
+    await recordAttempt(db, { ...base, mode: 'relogio' })
+    const backup = JSON.parse(JSON.stringify(await createBackup(db, now)))
+    const other = await openAppDb(`outro-${n++}`)
+    await importBackup(other, parseBackup(JSON.stringify(backup)))
+    expect(await listTimedRuns(other)).toEqual([run])
+    delete backup.data.timedRuns
+    backup.schemaVersion = 3
+    await importBackup(other, parseBackup(JSON.stringify(backup)))
+    expect(await listTimedRuns(other)).toEqual([])
+  })
+  it('atualiza o banco da versão 3 sem perder dados', async () => {
+    const name = `v3-${n++}`
+    const old = await openDB(name, 3, {
+      upgrade(d) {
+        for (const s of ['settings', 'puzzleRating', 'chesscomCache', 'safety']) d.createObjectStore(s)
+        d.createObjectStore('attempts', { autoIncrement: true })
+        for (const s of ['reviewCards', 'lessonProgress']) d.createObjectStore(s, { keyPath: 'id' })
+        d.createObjectStore('dailySessions', { keyPath: 'day' })
+      },
+    })
+    await old.put('dailySessions', closeBlock(newSession(now), 'aula', now))
+    old.close()
+    const upgraded = await openAppDb(name)
+    expect(await listSessions(upgraded)).toHaveLength(1)
+    expect(await listTimedRuns(upgraded)).toEqual([])
   })
 })

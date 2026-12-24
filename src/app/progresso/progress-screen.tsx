@@ -85,7 +85,7 @@ const MAX_THEMES = 8
 
 function ThemesSection() {
   const { attempts } = useAppData()
-  const themes = useMemo(() => weakThemes(attempts).slice(0, MAX_THEMES), [attempts])
+  const themes = useMemo(() => weakThemes(attempts.filter((a) => a.mode !== 'relogio')).slice(0, MAX_THEMES), [attempts])
   return (
     <section className="md:col-span-2">
       <h2 className="text-3xl">Onde você mais erra</h2>

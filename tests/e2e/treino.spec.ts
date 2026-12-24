@@ -245,6 +245,14 @@ test('a opção de som fica salva', async ({ page }) => {
   await page.goto('/ajustes')
   await expect(page.getByLabel('Sons do tabuleiro')).toBeChecked()
   await page.getByLabel('Sons do tabuleiro').uncheck()
+  // A tela muda antes de o navegador terminar de gravar.
+  await expect.poll(() => page.evaluate(() => new Promise((done) => {
+    const open = indexedDB.open('treino-xadrez')
+    open.onsuccess = () => {
+      const query = open.result.transaction('settings').objectStore('settings').get('main')
+      query.onsuccess = () => { open.result.close(); done(query.result?.sound) }
+    }
+  }))).toBe(false)
   await page.reload()
   await expect(page.getByLabel('Sons do tabuleiro')).not.toBeChecked()
 })

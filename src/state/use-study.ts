@@ -13,6 +13,6 @@ export function useStudy() {
     () => new Map(lessons.map((l) => [l.id, { step: l.step, completed: l.completedAt !== null, updatedAt: l.updatedAt }])),
     [lessons],
   )
-  const weakness = useMemo(() => weaknessMap(themeStats(attempts.filter((a) => a.mode !== 'revisao'))), [attempts])
+  const weakness = useMemo(() => weaknessMap(themeStats(attempts.filter((a) => a.mode === 'adaptativo' || a.mode === 'tema'))), [attempts])
   return { progress, weakness, rapid: settings.manualRapid ?? rapid.rapid ?? DEFAULT_RAPID }
 }

@@ -1,12 +1,15 @@
 import type { Puzzle } from './types'
 
-export interface PickContext {
-  rating: { rating: number; rd: number }
+interface AroundContext {
   seen: ReadonlySet<string>
   theme?: string
   /** Tema para fraqueza de 0 a 1. */
   weakness?: ReadonlyMap<string, number>
   rng: () => number
+}
+
+export interface PickContext extends AroundContext {
+  rating: { rating: number; rd: number }
 }
 
 /** Diferença de rating que dá 75% de acerto esperado. */
@@ -27,14 +30,17 @@ function weightOf(puzzle: Puzzle, weakness?: ReadonlyMap<string, number>): numbe
   return base * (1 + 1.5 * weakest)
 }
 
-export function pickPuzzle(pool: readonly Puzzle[], ctx: PickContext): Puzzle | null {
+export const pickPuzzle = (pool: readonly Puzzle[], ctx: PickContext): Puzzle | null =>
+  pickAround(pool, targetRating(ctx.rating), ctx)
+
+/** Sorteia um problema de rating próximo ao alvo, de preferência inédito. */
+export function pickAround(pool: readonly Puzzle[], target: number, ctx: AroundContext): Puzzle | null {
   const { theme } = ctx
   const eligible = theme ? pool.filter((p) => p.themes.includes(theme)) : pool
   const fresh = eligible.filter((p) => !ctx.seen.has(p.id))
   const source = fresh.length > 0 ? fresh : eligible
   if (source.length === 0) return null
 
-  const target = targetRating(ctx.rating)
   let candidates: Puzzle[] = []
   for (const w of WINDOWS) {
     candidates = source.filter((p) => Math.abs(p.rating - target) <= w)

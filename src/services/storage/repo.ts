@@ -1,8 +1,9 @@
 import { type DailySession, newSession } from '@/core/daily/session'
-import type { Puzzle, PuzzleMode } from '@/core/puzzle/types'
+import type { AttemptMode, Puzzle } from '@/core/puzzle/types'
 import { type GlickoRating, INITIAL_RD, INITIAL_VOLATILITY, updatePuzzleRating } from '@/core/rating/glicko2'
 import { startingPuzzleRating } from '@/core/rating/start'
 import { gradeFor, newReviewCard, type ReviewCard, reviewCard } from '@/core/srs/review'
+import type { TimedRun } from '@/core/timed/run'
 import type { AppDb, Attempt, LessonProgress, Settings } from './db'
 
 export const DEFAULT_SETTINGS: Settings = { username: 'danheuris', manualRapid: null, lastBackupAt: null, sound: true }
@@ -55,9 +56,12 @@ export async function updateSession(
   return next
 }
 
+export const listTimedRuns = (db: AppDb): Promise<TimedRun[]> => db.getAll('timedRuns')
+export const saveTimedRun = async (db: AppDb, run: TimedRun): Promise<void> => void (await db.add('timedRuns', run))
+
 export interface AttemptInput {
   puzzle: Puzzle
-  mode: PuzzleMode
+  mode: AttemptMode
   correct: boolean
   hint: boolean
   seconds: number

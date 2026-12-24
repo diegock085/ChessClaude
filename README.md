@@ -1,6 +1,6 @@
 # Chess Claude
 
-Site pessoal de treino de xadrez, em português: treino diário de 15 minutos, aulas interativas, problemas do seu nível, treino por tema e revisão dos erros com repetição espaçada, além de sequência, nível e evolução. Sem login e sem banco de dados: o progresso fica no navegador, com backup em arquivo.
+Site pessoal de treino de xadrez, em português: treino diário de 15 minutos, aulas interativas, problemas do seu nível, treino por tema, rodadas contra o relógio e revisão dos erros com repetição espaçada, além de sequência, nível e evolução. Sem login e sem banco de dados: o progresso fica no navegador, com backup em arquivo.
 
 ## Rodar
 

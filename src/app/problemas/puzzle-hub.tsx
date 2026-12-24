@@ -21,6 +21,7 @@ export function PuzzleHub() {
         <Link className="botao botao-discreto" href="/problemas/treino?modo=revisao">
           {due === 0 ? 'Revisão em dia' : due === 1 ? 'Revisar 1 erro' : `Revisar ${due} erros`}
         </Link>
+        <Link className="botao botao-discreto" href="/problemas/relogio">Contra o relógio</Link>
       </div>
       <p className="mt-3 max-w-prose text-osso-fosco">
         O rating de problemas usa outra escala e não se compara ao do chess.com. Treinos por tema não o alteram.

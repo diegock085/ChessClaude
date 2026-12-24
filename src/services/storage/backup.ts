@@ -2,9 +2,9 @@ import { z } from 'zod'
 import { playMove, solutionMove, startPuzzle } from '@/core/puzzle/session'
 import type { Puzzle } from '@/core/puzzle/types'
 import type { AppDb } from './db'
-import { getPuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, listSessions } from './repo'
+import { getPuzzleRating, getSettings, listAttempts, listCards, listLessonProgress, listSessions, listTimedRuns } from './repo'
 
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 const APP_ID = 'treino-xadrez'
 export const MAX_BACKUP_SIZE = 50_000_000
 
@@ -43,7 +43,7 @@ const cardSchema = z.object({
 })
 
 const attemptSchema = z.object({
-  puzzleId: text, at: num, mode: z.enum(['adaptativo', 'tema', 'revisao']), correct: z.boolean(), hint: z.boolean(),
+  puzzleId: text, at: num, mode: z.enum(['adaptativo', 'tema', 'revisao', 'relogio']), correct: z.boolean(), hint: z.boolean(),
   seconds: num, themes: z.array(text), puzzleRating: num, ratingBefore: num, ratingAfter: num,
 })
 
@@ -55,10 +55,15 @@ const sessionSchema = z.object({
   completedAt: num.nullable(),
 })
 
+const timedRunSchema = z.object({
+  at: num, minutes: z.union([z.literal(3), z.literal(5)]), score: num.int().min(0), mistakes: num.int().min(0).max(3),
+  end: z.enum(['tempo', 'erros']),
+})
+
 const backupSchema = z.object({
   app: z.literal(APP_ID),
-  // A versão 1 não tinha aulas, e a 2 não tinha o treino do dia: o campo ausente vira lista vazia.
-  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(SCHEMA_VERSION)]),
+  // Aulas chegaram na versão 2, o treino do dia na 3 e o relógio na 4: o campo ausente vira lista vazia.
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(SCHEMA_VERSION)]),
   exportedAt: num,
   data: z.object({
     settings: z.object({
@@ -77,6 +82,7 @@ const backupSchema = z.object({
       .array(z.object({ id: text, step: num.int().min(0).max(1000), completedAt: num.nullable(), updatedAt: num }))
       .default([]),
     dailySessions: z.array(sessionSchema).default([]),
+    timedRuns: z.array(timedRunSchema).default([]),
   }),
 })
 
@@ -85,15 +91,15 @@ export type Backup = z.infer<typeof backupSchema>
 export class BackupError extends Error {}
 
 export async function createBackup(db: AppDb, now: Date): Promise<Backup> {
-  const [settings, rating, attempts, reviewCards, lessonProgress, dailySessions] = await Promise.all([
+  const [settings, rating, attempts, reviewCards, lessonProgress, dailySessions, timedRuns] = await Promise.all([
     getSettings(db), getPuzzleRating(db), listAttempts(db), listCards(db), listLessonProgress(db),
-    listSessions(db),
+    listSessions(db), listTimedRuns(db),
   ])
   return {
     app: APP_ID,
     schemaVersion: SCHEMA_VERSION,
     exportedAt: now.getTime(),
-    data: { settings, puzzleRating: rating ?? null, attempts, reviewCards, lessonProgress, dailySessions },
+    data: { settings, puzzleRating: rating ?? null, attempts, reviewCards, lessonProgress, dailySessions, timedRuns },
   }
 }
 
@@ -121,12 +127,13 @@ export function parseBackup(content: string): Backup {
 }
 
 async function replaceAll(db: AppDb, { data }: Backup, safety: Backup | null): Promise<void> {
-  const tx = db.transaction(['settings', 'puzzleRating', 'attempts', 'reviewCards', 'lessonProgress', 'dailySessions', 'safety'], 'readwrite')
+  const tx = db.transaction(['settings', 'puzzleRating', 'attempts', 'reviewCards', 'lessonProgress', 'dailySessions', 'timedRuns', 'safety'], 'readwrite')
   const attempts = tx.objectStore('attempts')
   const cards = tx.objectStore('reviewCards')
   const rating = tx.objectStore('puzzleRating')
   const lessons = tx.objectStore('lessonProgress')
   const sessions = tx.objectStore('dailySessions')
+  const runs = tx.objectStore('timedRuns')
   await Promise.all([
     tx.objectStore('settings').put(data.settings, 'main'),
     rating.clear(),
@@ -140,6 +147,8 @@ async function replaceAll(db: AppDb, { data }: Backup, safety: Backup | null): P
     ...(data.lessonProgress ?? []).map((l) => lessons.put(l)),
     sessions.clear(),
     ...(data.dailySessions ?? []).map((s) => sessions.put(s)),
+    runs.clear(),
+    ...(data.timedRuns ?? []).map((r) => runs.add(r)),
     safety ? tx.objectStore('safety').put(safety, 'main') : tx.objectStore('safety').clear(),
     tx.done,
   ])

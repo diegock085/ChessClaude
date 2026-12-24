@@ -16,3 +16,5 @@ export interface BoardMove {
 }
 
 export type PuzzleMode = 'adaptativo' | 'tema' | 'revisao'
+/** Como a tentativa foi feita, incluindo as rodadas contra o relógio. */
+export type AttemptMode = PuzzleMode | 'relogio'
