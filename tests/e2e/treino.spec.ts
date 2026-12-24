@@ -270,3 +270,42 @@ test('os lances fazem som, e dá para desligar', async ({ page, isMobile }) => {
   await waitTurn(page)
   expect(await sounds()).toBe(0)
 })
+
+test('botão direito desenha setas e pinta casas', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'celular não tem botão direito')
+  await setup(page, [mateIn2])
+  await page.goto('/problemas/treino')
+  await waitTurn(page)
+  const arrows = board(page).locator('svg path[marker-end]')
+  const rightDrag = async (from: string, to: string, release = true) => {
+    const a = (await square(page, from).boundingBox())!
+    const b = (await square(page, to).boundingBox())!
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await page.mouse.down({ button: 'right' })
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 })
+    if (release) await page.mouse.up({ button: 'right' })
+  }
+  const fen = await board(page).getAttribute('data-fen')
+  await rightDrag('a2', 'e6', false)
+  await expect(arrows).toHaveCount(1)
+  await page.mouse.up({ button: 'right' })
+  await rightDrag('g1', 'f3')
+  await expect(arrows).toHaveCount(2)
+  await rightDrag('g1', 'f3')
+  await expect(arrows).toHaveCount(1)
+  await expect(board(page)).toHaveAttribute('data-fen', fen!)
+
+  const painted = () => square(page, 'd5').evaluate((el) => [el, ...el.querySelectorAll('*')].some((e) => getComputedStyle(e).backgroundImage.includes('235, 97, 80')))
+  await square(page, 'd5').click({ button: 'right' })
+  await expect.poll(painted).toBe(true)
+  await square(page, 'd5').click({ button: 'right' })
+  await expect.poll(painted).toBe(false)
+  await square(page, 'd5').click({ button: 'right' })
+  await square(page, 'h1').click()
+  await expect(arrows).toHaveCount(0)
+  await expect.poll(painted).toBe(false)
+
+  await rightDrag('a2', 'e6')
+  await tapMove(page, 'a2', 'e6')
+  await expect(arrows).toHaveCount(0)
+})

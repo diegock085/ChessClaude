@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Chessboard, defaultPieces } from 'react-chessboard'
+import { Chessboard, defaultArrowOptions, defaultPieces } from 'react-chessboard'
 import { legalTargets, needsPromotion } from '@/core/puzzle/session'
 import type { BoardMove } from '@/core/puzzle/types'
 
@@ -17,6 +17,8 @@ interface BoardProps {
   arrows?: readonly string[]
   /** Casas em destaque nas aulas. */
   marks?: readonly string[]
+  /** Setas e casas pintadas com o botão direito do mouse. */
+  drawable?: boolean
   /** Sem esta função, o tabuleiro é só para olhar. */
   onMove?: (move: BoardMove) => void
 }
@@ -36,6 +38,11 @@ const SELECTED = tint('rgb(32 104 114 / 0.8)')
 const HINT: React.CSSProperties = { boxShadow: 'inset 0 0 0 0.3rem #0f5f6b' }
 const WRONG = tint('rgb(200 50 30 / 0.65)')
 const ARROW = '#0f5f6b'
+/** Cores do rascunho com o botão direito: sozinho, Shift, Ctrl ou Alt. */
+const DRAW = { default: '#ffaa00', shift: '#4caf50', ctrl: '#f44336', alt: '#2f8fe0', meta: '#2f8fe0' }
+const ARROW_OPTIONS = { ...defaultArrowOptions, colors: DRAW }
+const PAINT = { default: tint('rgb(235 97 80 / 0.8)'), shift: tint('rgb(130 185 85 / 0.8)'), ctrl: tint('rgb(255 170 0 / 0.8)'), alt: tint('rgb(82 160 225 / 0.8)') }
+type Paint = keyof typeof PAINT
 const DOT: React.CSSProperties = { backgroundImage: 'radial-gradient(circle, rgb(12 30 34 / 0.5) 19%, transparent 20%)' }
 const RING: React.CSSProperties = { backgroundImage: 'radial-gradient(circle, transparent 62%, rgb(12 30 34 / 0.55) 63%)' }
 
@@ -67,10 +74,14 @@ function squareAt(x: number, y: number): string | null {
   return null
 }
 
-export function Board({ id, fen, orientation, lastMove, hintSquare, wrongSquare, arrows, marks, onMove }: BoardProps) {
+export function Board({ id, fen, orientation, lastMove, hintSquare, wrongSquare, arrows, marks, drawable = true, onMove }: BoardProps) {
   // Guardar a posição junto da escolha descarta seleções antigas quando o tabuleiro muda.
   const [selection, setSelection] = useState<{ fen: string; square: string } | null>(null)
   const [promotion, setPromotion] = useState<{ fen: string; from: string; to: string } | null>(null)
+  /** Casas pintadas pelo usuário; somem quando a posição muda, como as setas. */
+  const [painted, setPainted] = useState<{ fen: string; squares: Record<string, Paint> }>({ fen, squares: {} })
+  const paint = painted.fen === fen ? painted.squares : {}
+  const paintKey = useRef<Paint>('default')
   const selected = onMove && selection?.fen === fen ? selection.square : null
   const promoting = onMove && promotion?.fen === fen ? promotion : null
 
@@ -85,6 +96,7 @@ export function Board({ id, fen, orientation, lastMove, hintSquare, wrongSquare,
   mark(lastMove?.from, LAST_MOVE)
   mark(lastMove?.to, LAST_MOVE)
   for (const m of marks ?? []) mark(m, HINT)
+  for (const [square, color] of Object.entries(paint)) mark(square, PAINT[color])
   mark(selected, SELECTED)
   for (const t of targets) mark(t, pieces.has(t) ? RING : DOT)
   mark(hintSquare, HINT)
@@ -133,6 +145,20 @@ export function Board({ id, fen, orientation, lastMove, hintSquare, wrongSquare,
     press.current = from && !promoting ? { from, x: e.clientX, y: e.clientY } : null
   }
 
+  function togglePaint(square: string) {
+    const { [square]: old, ...rest } = paint
+    const color = paintKey.current
+    setPainted({ fen, squares: old === color ? rest : { ...rest, [square]: color } })
+  }
+
+  function mouseDown(e: React.MouseEvent) {
+    if (e.button === 0 && Object.keys(paint).length > 0) setPainted({ fen, squares: {} })
+    if (e.button !== 2) return
+    // O botão direito durante um arraste cancela o lance.
+    press.current = null
+    paintKey.current = e.shiftKey ? 'shift' : e.ctrlKey ? 'ctrl' : e.altKey ? 'alt' : 'default'
+  }
+
   function tap(square: string) {
     if (!onMove || promoting) return
     if (selected && attempt(selected, square)) return
@@ -142,7 +168,7 @@ export function Board({ id, fen, orientation, lastMove, hintSquare, wrongSquare,
 
   return (
     <div className={onMove ? 'moldura relative' : 'moldura relative !touch-auto'} data-testid="tabuleiro" data-fen={fen}
-      onPointerDownCapture={startPress} onKeyDownCapture={() => { usingPointer.current = false }}>
+      onPointerDownCapture={startPress} onMouseDownCapture={drawable ? mouseDown : undefined} onContextMenu={drawable ? (e) => e.preventDefault() : undefined} onKeyDownCapture={() => { usingPointer.current = false }}>
       <Chessboard
         options={{
           id,
@@ -156,7 +182,9 @@ export function Board({ id, fen, orientation, lastMove, hintSquare, wrongSquare,
           numericNotationStyle: { fontSize: '0.75rem', fontWeight: 700 },
           squareStyles: styles,
           animationDurationInMs: 220,
-          allowDrawingArrows: false,
+          allowDrawingArrows: drawable,
+          arrowOptions: ARROW_OPTIONS,
+          onSquareRightClick: ({ square }) => drawable && togglePaint(square),
           arrows: (arrows ?? []).map((a) => ({ startSquare: a.slice(0, 2), endSquare: a.slice(2, 4), color: ARROW })),
           allowAutoScroll: false,
           dragActivationDistance: DRAG_DISTANCE,

@@ -41,7 +41,7 @@ export function Home() {
     <div className="gap-10 md:grid md:grid-cols-[minmax(0,min(36rem,calc(100dvh-9rem)))_minmax(16rem,1fr)]">
       <Link href={href} aria-label="Abrir o problema" className="block" draggable={false}>
         {position ? (
-          <Board id="previa" fen={position.fen} orientation={position.playerColor} lastMove={position.lastMove} />
+          <Board id="previa" drawable={false} fen={position.fen} orientation={position.playerColor} lastMove={position.lastMove} />
         ) : (
           <div className="moldura"><div className="aspect-square bg-feltro-claro" /></div>
         )}
